@@ -8,9 +8,10 @@ Site officiel de **Cinémarche ASBL**, la salle de cinéma d'art et d'essai et c
 
 - **Back-office** Filament sur `/admin` (`app/Providers/Filament/AdminPanelProvider.php`) : gestion des contenus du site. Panel en SPA, double authentification par application, thème Vite `resources/css/filament/admin/theme.css`.
 - **Site public** en Blade (`resources/views/`), Tailwind CSS v4 via Vite (`resources/css/app.css`, `resources/js/app.js`). Il doit reprendre la maquette de `data/cinedesign/` (voir plus bas).
-- **Contenus à modéliser :** le brief est dans `data/prompt.txt` (Article, Film avec dates et lieu de diffusion, réalisateurs, acteurs, âge conseillé, etc.). Les ressources Filament sont à générer avec **Filament Blueprint**.
+- **Modèle de contenu :** brief dans `data/prompt.txt`, plan détaillé (Filament Blueprint) dans [blueprints/cinemarche.md](blueprints/cinemarche.md), avec ses décisions de domaine. Groupe **Programmation** : `Film`, `Screening` (séance : date-heure, lieu, ciné-club et mention facultatifs), `CineClub` (« Nos rendez-vous »), `Venue`, `Person`, `Genre`. Groupe **Site** : `Article`, `Xtra`, `Partner`. Réalisateurs et acteurs partagent le pivot `film_person` (colonne `role`, enum `FilmRole`). La semaine de programmation va du mercredi au mardi (`Screening::cinemaWeekBounds()`). Fichiers sur le disque `public`, chaque image de couverture avec son texte alternatif (`cover_alt`). Champs communs aux contenus : `app/Filament/Forms/ContentFields.php`.
+- **Données de départ :** `php artisan db:seed --class=SiteContentSeeder` (lieux, six ciné-clubs, Xtras, partenaires repris de la maquette ; relançable sans doublon).
 
-**État du projet :** seul le squelette Larament existe (modèle `User`, `UserResource`, page de connexion personnalisée). `resources/views/welcome.blade.php` est encore la page d'accueil du starter, et `resources/css/app.css` sa police *Instrument Sans*. Le design reste à porter, les entités restent à créer.
+**État du projet :** le back-office est en place (ressources ci-dessus, testées). Le site public reste à faire : `resources/views/welcome.blade.php` est encore la page d'accueil du starter, et `resources/css/app.css` sa police *Instrument Sans*.
 
 ### Commandes
 
@@ -36,7 +37,7 @@ Base SQLite (`database/database.sqlite`) ; les tests tournent en SQLite `:memory
 
 - **`pint.json` est strict :** `declare(strict_types=1)`, classes `final`, comparaisons strictes, imports globaux (classes, fonctions, constantes), fonctions `mb_*`, `DateTimeImmutable`, ordre imposé des éléments de classe. Lancer `composer pint` après chaque modification.
 - **Tests d'architecture** (`tests/Feature/ArchTest.php`) : suffixes `Cast`, `Observer`, `Policy`, `Service` dans les dossiers correspondants ; `env()` seulement dans `config/` ; pas de `dd`, `dump`, `die` ni `ray` dans `app/`.
-- **Tests Pest :** `RefreshDatabase` s'applique à `Feature` et `Unit`, et `Tests\TestCase::setUp()` crée un utilisateur et s'authentifie avant chaque test. Les ressources Filament se testent avec `livewire(ListX::class)` ; modèle : `tests/Feature/Filament/Resources/UserResourceTest.php`.
+- **Tests Pest :** les tables sont en `deferLoading()`, donc appeler `->loadTable()` avant toute assertion sur leurs lignes. `RefreshDatabase` s'applique à `Feature` et `Unit`, et `Tests\TestCase::setUp()` crée un utilisateur et s'authentifie avant chaque test. Les ressources Filament se testent avec `livewire(ListX::class)` ; modèle : `tests/Feature/Filament/Resources/UserResourceTest.php`.
 - **Filament :** ressources découvertes automatiquement dans `app/Filament/Resources/<Nom>/`, avec `Schemas/`, `Tables/` et `Pages/` séparés. `AppServiceProvider` applique `translateLabel()` à tous les champs, colonnes, filtres et entrées (libellés traduisibles par les fichiers de langue) et rend toutes les tables `striped()->deferLoading()`.
 - **Stubs** personnalisés (migrations, actions) dans `stubs/`.
 - **Laravel Boost** (`boost.json`) génère les skills de `.agents/skills/` et `.cursor/skills/` ; `composer update` lance `boost:update`, qui peut aussi réécrire ce fichier. Vérifier son diff après une mise à jour.
