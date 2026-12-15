@@ -7,7 +7,12 @@ namespace App\Filament\Resources\Films\Schemas;
 use App\Enums\AgeRating;
 use App\Enums\FilmRole;
 use App\Filament\Forms\ContentFields;
+use App\Models\Category;
+use App\Models\Screening;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -15,6 +20,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 final class FilmForm
 {
@@ -46,9 +53,14 @@ final class FilmForm
                             ->label('Titre en français')
                             ->maxLength(255),
                         ContentFields::slug(),
+                        ContentFields::category(),
                         ContentFields::excerpt(),
                         ContentFields::description('films'),
                     ]),
+
+                Section::make('Séances')
+                    ->columnSpanFull()
+                    ->schema([self::screenings()]),
 
                 Section::make('Fiche technique')
                     ->columnSpanFull()
@@ -126,6 +138,48 @@ final class FilmForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    private static function screenings(): Repeater
+    {
+        return Repeater::make('screenings')
+            ->hiddenLabel()
+            ->relationship(modifyQueryUsing: fn (Builder $query): Builder => $query->orderBy('starts_at'))
+            ->table([
+                TableColumn::make('Date et heure')->markAsRequired(),
+                TableColumn::make('Lieu')->markAsRequired(),
+                TableColumn::make('Rendez-vous'),
+                TableColumn::make('Mention'),
+            ])
+            ->schema([
+                DateTimePicker::make('starts_at')
+                    ->label('Date et heure')
+                    ->seconds(false)
+                    ->minutesStep(5)
+                    ->required(),
+                Select::make('venue_id')
+                    ->label('Lieu')
+                    ->relationship('venue', 'name')
+                    ->preload()
+                    ->required(),
+                // L'article déjà enregistré reste proposé même s'il a changé de catégorie depuis.
+                Select::make('article_id')
+                    ->label('Rendez-vous')
+                    ->relationship('article', 'title', fn (Builder $query, ?Model $record): Builder => $query
+                        ->where(fn (Builder $query): Builder => $query
+                            ->whereRelation('category', 'slug', Category::RENDEZ_VOUS)
+                            ->orWhere('articles.id', $record instanceof Screening ? $record->article_id : null)))
+                    ->preload()
+                    ->placeholder('Aucun'),
+                TextInput::make('label')
+                    ->label('Mention')
+                    ->maxLength(100)
+                    ->placeholder('Rencontre, Avant-première…'),
+            ])
+            ->defaultItems(0)
+            ->reorderable(false)
+            ->cloneable()
+            ->addActionLabel('Ajouter une séance');
     }
 
     private static function people(string $relationship, string $label, FilmRole $role): Select

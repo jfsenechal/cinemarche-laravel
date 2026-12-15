@@ -23,6 +23,7 @@ final class ArticleForm
                     ->schema([
                         ContentFields::title(),
                         ContentFields::slug(),
+                        ContentFields::category(),
                         ContentFields::excerpt(),
                         ContentFields::description('articles'),
                     ]),

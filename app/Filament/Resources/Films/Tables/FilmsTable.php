@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Films\Tables;
 
 use App\Models\Film;
+use App\Models\Screening;
+use Carbon\CarbonImmutable;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -32,6 +35,10 @@ final class FilmsTable
                     ->description(fn (Film $record): ?string => $record->french_title)
                     ->searchable(['title', 'french_title'])
                     ->sortable(),
+                TextColumn::make('category.name')
+                    ->label('Catégorie')
+                    ->badge()
+                    ->placeholder('—'),
                 TextColumn::make('directors.name')
                     ->label('Réalisation')
                     ->badge(),
@@ -53,6 +60,10 @@ final class FilmsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('category')
+                    ->label('Catégorie')
+                    ->relationship('category', 'name')
+                    ->preload(),
                 SelectFilter::make('genres')
                     ->label('Genre')
                     ->relationship('genres', 'name')
@@ -65,6 +76,29 @@ final class FilmsTable
                         'screenings',
                         fn (Builder $query): Builder => $query->where('starts_at', '>=', now()->startOfDay()),
                     )),
+                Filter::make('week')
+                    ->schema([
+                        DatePicker::make('day')
+                            ->label('À l’affiche la semaine (mercredi au mardi) du'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['day'] ?? null)
+                        ? $query->whereHas(
+                            'screenings',
+                            fn (Builder $query): Builder => $query->whereBetween(
+                                'starts_at',
+                                Screening::cinemaWeekBounds(CarbonImmutable::parse($data['day'])),
+                            ),
+                        )
+                        : $query)
+                    ->indicateUsing(function (array $data): ?string {
+                        if (blank($data['day'] ?? null)) {
+                            return null;
+                        }
+
+                        [$start, $end] = Screening::cinemaWeekBounds(CarbonImmutable::parse($data['day']));
+
+                        return 'Semaine du '.$start->format('d/m').' au '.$end->format('d/m/Y');
+                    }),
             ])
             ->recordActions([
                 EditAction::make(),

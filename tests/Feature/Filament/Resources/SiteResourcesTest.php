@@ -5,9 +5,8 @@ declare(strict_types=1);
 use App\Filament\Resources\Articles\ArticleResource;
 use App\Filament\Resources\Articles\Pages\CreateArticle;
 use App\Filament\Resources\Articles\Pages\ListArticles;
-use App\Filament\Resources\CineClubs\CineClubResource;
-use App\Filament\Resources\CineClubs\Pages\CreateCineClub;
-use App\Filament\Resources\CineClubs\Pages\ListCineClubs;
+use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\Films\FilmResource;
 use App\Filament\Resources\Genres\GenreResource;
 use App\Filament\Resources\Genres\Pages\ManageGenres;
@@ -15,23 +14,20 @@ use App\Filament\Resources\Partners\Pages\ManagePartners;
 use App\Filament\Resources\Partners\PartnerResource;
 use App\Filament\Resources\People\Pages\ManagePeople;
 use App\Filament\Resources\People\PersonResource;
-use App\Filament\Resources\Screenings\ScreeningResource;
 use App\Filament\Resources\Venues\Pages\ManageVenues;
 use App\Filament\Resources\Venues\VenueResource;
-use App\Filament\Resources\Xtras\Pages\CreateXtra;
-use App\Filament\Resources\Xtras\Pages\ListXtras;
-use App\Filament\Resources\Xtras\XtraResource;
 use App\Models\Article;
-use App\Models\CineClub;
+use App\Models\Category;
 use App\Models\Film;
 use App\Models\Genre;
 use App\Models\Partner;
 use App\Models\Person;
 use App\Models\Screening;
 use App\Models\Venue;
-use App\Models\Xtra;
+use Database\Seeders\SiteContentSeeder;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -48,31 +44,86 @@ it('lists the records of each resource', function (string $page, string $model) 
         ->assertCanSeeTableRecords($records);
 })->with([
     'articles' => [ListArticles::class, Article::class],
-    'ciné-clubs' => [ListCineClubs::class, CineClub::class],
-    'xtras' => [ListXtras::class, Xtra::class],
+    'catégories' => [ManageCategories::class, Category::class],
     'lieux' => [ManageVenues::class, Venue::class],
     'personnes' => [ManagePeople::class, Person::class],
     'genres' => [ManageGenres::class, Genre::class],
     'partenaires' => [ManagePartners::class, Partner::class],
 ]);
 
-it('creates a ciné-club and fills its slug from the name', function () {
-    livewire(CreateCineClub::class)
-        ->fillForm(['name' => 'CinéAnimés', 'excerpt' => 'Le ciné-club des enfants.'])
-        ->assertSchemaStateSet(['slug' => 'cineanimes'])
+it('creates an article in a category', function () {
+    $category = Category::query()->where('slug', Category::XTRAS)->sole();
+
+    livewire(CreateArticle::class)
+        ->fillForm(['title' => 'Stages d’été', 'category_id' => $category->id])
+        ->assertSchemaStateSet(['slug' => 'stages-dete'])
         ->call('create')
         ->assertHasNoFormErrors();
 
-    assertDatabaseHas('cine_clubs', ['name' => 'CinéAnimés', 'slug' => 'cineanimes', 'is_active' => true]);
+    expect(Article::query()->inCategory(Category::XTRAS)->sole()->title)->toBe('Stages d’été')
+        ->and(Article::query()->inCategory(Category::RENDEZ_VOUS)->exists())->toBeFalse();
 });
 
-it('creates an Xtra', function () {
-    livewire(CreateXtra::class)
-        ->fillForm(['title' => 'Stages d’été'])
-        ->call('create')
+it('filters articles by category', function () {
+    [$first, $second] = Category::factory()->count(2)->create();
+    $own = Article::factory()->for($first)->create();
+    $other = Article::factory()->for($second)->create();
+
+    livewire(ListArticles::class)
+        ->loadTable()
+        ->filterTable('category', $first->id)
+        ->assertCanSeeTableRecords([$own])
+        ->assertCanNotSeeTableRecords([$other]);
+});
+
+it('lists articles by position, then newest first', function () {
+    $last = Article::factory()->create(['position' => 2]);
+    $older = Article::factory()->create(['position' => 1, 'published_at' => now()->subDay()]);
+    $newer = Article::factory()->create(['position' => 1]);
+
+    livewire(ListArticles::class)
+        ->loadTable()
+        ->assertCanSeeTableRecords([$newer, $older, $last], inOrder: true);
+});
+
+it('only offers to delete unused categories that the site does not rely on', function () {
+    $builtIn = Category::query()->where('slug', Category::RENDEZ_VOUS)->sole();
+    $withArticle = Category::factory()->has(Article::factory())->create();
+    $withFilm = Category::factory()->has(Film::factory())->create();
+    $unused = Category::factory()->create();
+
+    livewire(ManageCategories::class)
+        ->loadTable()
+        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($builtIn))
+        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($withArticle))
+        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($withFilm))
+        ->callAction(TestAction::make(DeleteAction::class)->table($unused));
+
+    assertModelMissing($unused);
+});
+
+it('renames a built-in category without changing its slug', function () {
+    $category = Category::query()->where('slug', Category::XTRAS)->sole();
+
+    livewire(ManageCategories::class)
+        ->loadTable()
+        ->callAction(TestAction::make(EditAction::class)->table($category), data: [
+            'name' => 'Les Xtras',
+            'slug' => 'autre-chose',
+        ])
         ->assertHasNoFormErrors();
 
-    assertDatabaseHas('xtras', ['title' => 'Stages d’été', 'slug' => 'stages-dete']);
+    expect($category->refresh())->name->toBe('Les Xtras')->slug->toBe(Category::XTRAS);
+});
+
+it('seeds the site content once', function () {
+    $this->seed(SiteContentSeeder::class);
+    $this->seed(SiteContentSeeder::class);
+
+    expect(Article::query()->inCategory(Category::RENDEZ_VOUS)->orderBy('position')->pluck('title')->all())
+        ->toBe(['CinéAnimés', 'CinéSéniors', 'Midis-docus', 'Ciné-débats', 'CinéScolaires', 'CinéXtra'])
+        ->and(Article::query()->inCategory(Category::XTRAS)->count())->toBe(2)
+        ->and(Article::query()->whereNull('published_at')->exists())->toBeFalse();
 });
 
 it('creates a draft article', function () {
@@ -140,10 +191,8 @@ it('renders every admin page', function (string $resource, string $model, array 
     }
 })->with([
     'films' => [FilmResource::class, Film::class, ['index', 'create', 'edit']],
-    'séances' => [ScreeningResource::class, Screening::class, ['index', 'create', 'edit']],
-    'ciné-clubs' => [CineClubResource::class, CineClub::class, ['index', 'create', 'edit']],
     'articles' => [ArticleResource::class, Article::class, ['index', 'create', 'edit']],
-    'xtras' => [XtraResource::class, Xtra::class, ['index', 'create', 'edit']],
+    'catégories' => [CategoryResource::class, Category::class, ['index']],
     'lieux' => [VenueResource::class, Venue::class, ['index']],
     'personnes' => [PersonResource::class, Person::class, ['index']],
     'genres' => [GenreResource::class, Genre::class, ['index']],

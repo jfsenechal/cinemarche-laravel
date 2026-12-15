@@ -49,11 +49,13 @@ final class Screening extends Model
     }
 
     /**
-     * @return BelongsTo<CineClub, $this>
+     * Le rendez-vous (ciné-club) dont la séance fait partie.
+     *
+     * @return BelongsTo<Article, $this>
      */
-    public function cineClub(): BelongsTo
+    public function article(): BelongsTo
     {
-        return $this->belongsTo(CineClub::class);
+        return $this->belongsTo(Article::class);
     }
 
     /**

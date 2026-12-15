@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\AgeRating;
 use App\Enums\FilmRole;
+use App\Models\Concerns\HasCategory;
 use Database\Factories\FilmFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class Film extends Model
 {
     /** @use HasFactory<FilmFactory> */
-    use HasFactory;
+    use HasCategory, HasFactory;
 
     /**
      * 90 → « 1 h 30 », 120 → « 2 h », 45 → « 45 min ».

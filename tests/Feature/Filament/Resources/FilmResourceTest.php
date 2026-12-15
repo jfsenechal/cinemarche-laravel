@@ -7,20 +7,22 @@ use App\Enums\FilmRole;
 use App\Filament\Resources\Films\Pages\CreateFilm;
 use App\Filament\Resources\Films\Pages\EditFilm;
 use App\Filament\Resources\Films\Pages\ListFilms;
-use App\Filament\Resources\Films\RelationManagers\ScreeningsRelationManager;
+use App\Models\Article;
+use App\Models\Category;
 use App\Models\Film;
 use App\Models\Genre;
 use App\Models\Person;
 use App\Models\Screening;
 use App\Models\Venue;
-use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Pest\Laravel\travelTo;
 use function Pest\Livewire\livewire;
 
 it('lists films', function () {
@@ -150,42 +152,113 @@ it('validates the film form', function (array $data, array $errors) {
     '`duration_minutes` is at least 1' => [['duration_minutes' => 0], ['duration_minutes' => 'min']],
 ]);
 
-it('shows only the film’s screenings in its relation manager', function () {
-    $film = Film::factory()->create();
-    $own = Screening::factory()->for($film)->count(2)->create();
-    $other = Screening::factory()->create();
-
-    livewire(ScreeningsRelationManager::class, [
-        'ownerRecord' => $film,
-        'pageClass' => EditFilm::class,
-    ])
-        ->loadTable()
-        ->assertOk()
-        ->assertCanSeeTableRecords($own)
-        ->assertCanNotSeeTableRecords([$other]);
-});
-
-it('creates a screening for the film from its relation manager', function () {
-    $film = Film::factory()->create();
+it('creates a film with its screenings and category', function () {
+    $undoRepeaterFake = Repeater::fake();
     $venue = Venue::factory()->create();
+    $category = Category::query()->where('slug', Category::UPCOMING)->sole();
+    $cineClub = Article::factory()->create([
+        'category_id' => Category::query()->where('slug', Category::RENDEZ_VOUS)->value('id'),
+    ]);
 
-    livewire(ScreeningsRelationManager::class, [
-        'ownerRecord' => $film,
-        'pageClass' => EditFilm::class,
-    ])
-        ->loadTable()
-        ->callAction(TestAction::make(CreateAction::class)->table(), data: [
-            'starts_at' => '2026-08-05 20:00:00',
-            'venue_id' => $venue->id,
-            'label' => 'Rencontre',
+    livewire(CreateFilm::class)
+        ->fillForm([
+            'title' => 'Soulèvements',
+            'category_id' => $category->id,
+            'screenings' => [
+                ['starts_at' => '2026-08-05 14:00:00', 'venue_id' => $venue->id, 'article_id' => $cineClub->id],
+                ['starts_at' => '2026-08-07 20:00:00', 'venue_id' => $venue->id, 'label' => 'Rencontre'],
+            ],
         ])
+        ->call('create')
         ->assertHasNoFormErrors();
 
-    assertDatabaseHas('screenings', [
-        'film_id' => $film->id,
-        'venue_id' => $venue->id,
-        'label' => 'Rencontre',
+    $undoRepeaterFake();
+
+    $film = Film::query()->inCategory(Category::UPCOMING)->sole();
+
+    expect($film->screenings()->count())->toBe(2);
+    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-05 14:00:00', 'article_id' => $cineClub->id]);
+    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-07 20:00:00', 'article_id' => null, 'label' => 'Rencontre']);
+});
+
+it('updates and removes the film’s screenings without touching other films', function () {
+    $film = Film::factory()->create();
+    $kept = Screening::factory()->for($film)->create(['starts_at' => '2026-08-05 14:00:00']);
+    $removed = Screening::factory()->for($film)->create(['starts_at' => '2026-08-06 14:00:00']);
+    $other = Screening::factory()->create();
+
+    livewire(EditFilm::class, ['record' => $film->getRouteKey()])
+        ->set('data.screenings.record-'.$kept->id.'.label', 'Avant-première')
+        ->callAction(TestAction::make('delete')->schemaComponent('screenings')->arguments(['item' => 'record-'.$removed->id]))
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($film->screenings()->pluck('label', 'id')->all())->toBe([$kept->id => 'Avant-première'])
+        ->and($other->fresh())->not->toBeNull();
+});
+
+it('only offers « Nos rendez-vous » articles for a screening, and keeps one that changed category', function () {
+    $film = Film::factory()->create();
+    $xtra = Article::factory()->create([
+        'category_id' => Category::query()->where('slug', Category::XTRAS)->value('id'),
     ]);
+    $otherXtra = Article::factory()->create(['category_id' => $xtra->category_id]);
+    $screening = Screening::factory()->for($film)->create(['article_id' => $xtra->id]);
+
+    livewire(EditFilm::class, ['record' => $film->getRouteKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($screening->refresh()->article_id)->toBe($xtra->id);
+
+    $path = 'screenings.record-'.Screening::factory()->for($film)->create()->id.'.article_id';
+
+    livewire(EditFilm::class, ['record' => $film->getRouteKey()])
+        ->set('data.'.$path, $otherXtra->id)
+        ->call('save')
+        ->assertHasFormErrors([$path]);
+});
+
+it('requires a date and a venue for each screening', function (string $field) {
+    $undoRepeaterFake = Repeater::fake();
+
+    livewire(CreateFilm::class)
+        ->fillForm([
+            'title' => 'Un film',
+            'screenings' => [[
+                'starts_at' => '2026-08-05 14:00:00',
+                'venue_id' => Venue::factory()->create()->id,
+                $field => null,
+            ]],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['screenings.0.'.$field => 'required']);
+
+    $undoRepeaterFake();
+})->with(['starts_at', 'venue_id']);
+
+it('filters films showing in a cinema week, from Wednesday to Tuesday', function () {
+    travelTo('2026-08-01 10:00:00');
+
+    [$tuesdayBefore, $wednesdayStart, $tuesdayEnd, $nextWednesday] = array_map(
+        fn (string $startsAt): Film => Film::factory()
+            ->has(Screening::factory()->state(['starts_at' => $startsAt]))
+            ->create(),
+        ['2026-08-04 23:00:00', '2026-08-05 00:00:00', '2026-08-11 20:00:00', '2026-08-12 00:00:00'],
+    );
+
+    livewire(ListFilms::class)
+        ->loadTable()
+        ->filterTable('week', ['day' => '2026-08-08'])
+        ->assertCanSeeTableRecords([$wednesdayStart, $tuesdayEnd])
+        ->assertCanNotSeeTableRecords([$tuesdayBefore, $nextWednesday]);
+});
+
+it('treats a Wednesday as the first day of its own week', function () {
+    [$start, $end] = Screening::cinemaWeekBounds(new DateTimeImmutable('2026-08-12 15:00:00'));
+
+    expect($start->toDateTimeString())->toBe('2026-08-12 00:00:00')
+        ->and($end->toDateTimeString())->toBe('2026-08-18 23:59:59');
 });
 
 it('formats durations', function (?int $minutes, ?string $expected) {

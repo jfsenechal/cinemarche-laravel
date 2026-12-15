@@ -7,7 +7,6 @@ namespace App\Filament\Resources\Films;
 use App\Filament\Resources\Films\Pages\CreateFilm;
 use App\Filament\Resources\Films\Pages\EditFilm;
 use App\Filament\Resources\Films\Pages\ListFilms;
-use App\Filament\Resources\Films\RelationManagers\ScreeningsRelationManager;
 use App\Filament\Resources\Films\Schemas\FilmForm;
 use App\Filament\Resources\Films\Tables\FilmsTable;
 use App\Models\Film;
@@ -51,13 +50,6 @@ final class FilmResource extends Resource
     public static function table(Table $table): Table
     {
         return FilmsTable::configure($table);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            ScreeningsRelationManager::class,
-        ];
     }
 
     public static function getPages(): array

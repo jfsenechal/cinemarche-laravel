@@ -7,6 +7,19 @@ Docs vérifiées dans les sources installées (`vendor/filament/*`), faute d'out
 
 Périmètre : le back-office uniquement. Le portage du design public en Blade est une phase suivante.
 
+## Révision du 15/12/2026 : modèle simplifié
+
+Décision du porteur du projet. **Cette section l'emporte sur le plan d'origine ci-dessous**, qui n'a pas été réécrit.
+
+- `CineClub` et `Xtra` (modèles, tables, ressources) sont fusionnés dans `Article`, qui gagne `category_id`
+  et `position`. « Affiché » devient `published_at` rempli, « masqué » devient un brouillon.
+- `Category` (name, slug unique) est commune à `Article` et `Film` (`category_id` facultatif, `restrict`).
+  Trois rubriques d'origine : `prochains-rendez-vous`, `rendez-vous`, `xtras`. Leur slug est figé et elles ne
+  se suppriment pas, pas plus qu'une catégorie utilisée.
+- `ScreeningResource` et le relation manager disparaissent : les séances se saisissent dans un `Repeater`
+  du formulaire du film. `screenings.cine_club_id` devient `article_id` (articles de « Nos rendez-vous »).
+- Le filtre « semaine du » passe de la liste des séances à celle des films.
+
 ## Décisions de domaine
 
 Le brief laissait ces points ouverts ; ils sont tranchés ici et signalés au porteur du projet.

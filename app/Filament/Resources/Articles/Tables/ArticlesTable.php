@@ -10,6 +10,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,8 @@ final class ArticlesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('published_at', 'desc')
+            ->reorderable('position')
+            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('position')->orderByDesc('published_at'))
             ->columns([
                 ImageColumn::make('cover')
                     ->label('Image')
@@ -29,6 +31,10 @@ final class ArticlesTable
                     ->label('Titre')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('category.name')
+                    ->label('Catégorie')
+                    ->badge()
+                    ->placeholder('—'),
                 TextColumn::make('published_at')
                     ->label('Publié le')
                     ->dateTime('d/m/Y H:i')
@@ -41,6 +47,10 @@ final class ArticlesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('category')
+                    ->label('Catégorie')
+                    ->relationship('category', 'name')
+                    ->preload(),
                 TernaryFilter::make('published')
                     ->label('Publication')
                     ->placeholder('Tous')

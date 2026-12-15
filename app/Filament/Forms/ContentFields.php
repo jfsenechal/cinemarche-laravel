@@ -6,13 +6,14 @@ namespace App\Filament\Forms;
 
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Str;
 
 /**
- * Champs partagés par les contenus du site (films, articles, ciné-clubs, Xtras).
+ * Champs partagés par les contenus du site (films, articles, catégories).
  */
 final class ContentFields
 {
@@ -43,6 +44,17 @@ final class ContentFields
             ->alphaDash()
             ->unique(ignoreRecord: true)
             ->helperText('Partie de l’adresse de la page. Remplie depuis le titre, modifiable.');
+    }
+
+    public static function category(): Select
+    {
+        return Select::make('category_id')
+            ->label('Catégorie')
+            ->relationship('category', 'name')
+            ->searchable()
+            ->preload()
+            ->placeholder('Aucune')
+            ->helperText('Rubrique du site où le contenu apparaît.');
     }
 
     public static function excerpt(): Textarea
