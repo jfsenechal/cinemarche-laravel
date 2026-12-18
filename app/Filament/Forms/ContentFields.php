@@ -9,41 +9,18 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Support\Str;
 
 /**
  * Champs partagés par les contenus du site (films, articles, catégories).
  */
 final class ContentFields
 {
-    /**
-     * Titre qui remplit le slug à la création uniquement : en édition, changer le titre
-     * ne casse pas les adresses déjà publiées.
-     */
     public static function title(string $name = 'title', string $label = 'Titre'): TextInput
     {
         return TextInput::make($name)
             ->label($label)
             ->required()
-            ->maxLength(255)
-            ->live(onBlur: true)
-            ->afterStateUpdated(function (Set $set, ?string $state, string $operation): void {
-                if ($operation === 'create') {
-                    $set('slug', Str::slug((string) $state));
-                }
-            });
-    }
-
-    public static function slug(): TextInput
-    {
-        return TextInput::make('slug')
-            ->label('Adresse (slug)')
-            ->required()
-            ->maxLength(255)
-            ->alphaDash()
-            ->unique(ignoreRecord: true)
-            ->helperText('Partie de l’adresse de la page. Remplie depuis le titre, modifiable.');
+            ->maxLength(255);
     }
 
     public static function category(): Select

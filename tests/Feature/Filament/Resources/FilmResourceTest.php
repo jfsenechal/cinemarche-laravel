@@ -43,7 +43,6 @@ it('creates a film with its people, genres and details', function () {
         ->fillForm([
             'title' => 'Sainte-Marie-aux-Mines',
             'french_title' => 'Sainte-Marie-aux-Mines',
-            'slug' => 'sainte-marie-aux-mines',
             'excerpt' => 'Comédie policière belge.',
             'directors' => [$director->id],
             'actors' => [$actor->id],
@@ -75,18 +74,27 @@ it('creates a film with its people, genres and details', function () {
     assertDatabaseHas('film_person', ['film_id' => $film->id, 'person_id' => $actor->id, 'role' => 'actor']);
 });
 
-it('fills the slug from the title on create', function () {
-    livewire(CreateFilm::class)
-        ->fillForm(['title' => 'Les Parfait(s) : Arnaques en famille'])
-        ->assertSchemaStateSet(['slug' => 'les-parfaits-arnaques-en-famille']);
-});
+it('generates a unique slug from the title', function (string $title, array $slugs) {
+    foreach ($slugs as $slug) {
+        livewire(CreateFilm::class)
+            ->assertFormFieldDoesNotExist('slug')
+            ->fillForm(['title' => $title])
+            ->call('create')
+            ->assertHasNoFormErrors();
+    }
+
+    expect(Film::query()->orderBy('id')->pluck('slug')->all())->toBe($slugs);
+})->with([
+    'same title' => ['Les Parfait(s) : Arnaques', ['les-parfaits-arnaques', 'les-parfaits-arnaques-2', 'les-parfaits-arnaques-3']],
+    'title without letters or digits' => ['???', ['film', 'film-2']],
+    'longest title' => [str_repeat('a', 255), [str_repeat('a', 240), str_repeat('a', 240).'-2']],
+]);
 
 it('keeps the slug when the title changes on edit', function () {
     $film = Film::factory()->create(['title' => 'Soulèvements', 'slug' => 'soulevements']);
 
     livewire(EditFilm::class, ['record' => $film->getRouteKey()])
         ->fillForm(['title' => 'Soulèvements (version longue)'])
-        ->assertSchemaStateSet(['slug' => 'soulevements'])
         ->call('save')
         ->assertHasNoFormErrors();
 
@@ -122,7 +130,6 @@ it('requires an alt text when a poster is uploaded', function () {
     livewire(CreateFilm::class)
         ->fillForm([
             'title' => 'Orwell : 2 + 2 = 5',
-            'slug' => 'orwell-2-2-5',
             'cover' => UploadedFile::fake()->image('orwell.jpg'),
             'cover_alt' => null,
         ])
@@ -131,12 +138,9 @@ it('requires an alt text when a poster is uploaded', function () {
 });
 
 it('validates the film form', function (array $data, array $errors) {
-    Film::factory()->create(['slug' => 'deja-pris']);
-
     livewire(CreateFilm::class)
         ->fillForm([
             'title' => 'Un film',
-            'slug' => 'un-film',
             ...$data,
         ])
         ->call('create')
@@ -146,8 +150,6 @@ it('validates the film form', function (array $data, array $errors) {
 })->with([
     '`title` is required' => [['title' => null], ['title' => 'required']],
     '`title` is max 255 characters' => [['title' => Str::random(256)], ['title' => 'max']],
-    '`slug` is unique' => [['slug' => 'deja-pris'], ['slug' => 'unique']],
-    '`slug` is alpha_dash' => [['slug' => 'pas un slug'], ['slug' => 'alpha_dash']],
     '`production_year` is at least 1888' => [['production_year' => 1887], ['production_year' => 'min']],
     '`duration_minutes` is at least 1' => [['duration_minutes' => 0], ['duration_minutes' => 'min']],
 ]);

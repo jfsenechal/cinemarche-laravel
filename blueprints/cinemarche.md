@@ -12,7 +12,7 @@ Périmètre : le back-office uniquement. Le portage du design public en Blade es
 Décision du porteur du projet. **Cette section l'emporte sur le plan d'origine ci-dessous**, qui n'a pas été réécrit.
 
 - `CineClub` et `Xtra` (modèles, tables, ressources) sont fusionnés dans `Article`, qui gagne `category_id`
-  et `position`. « Affiché » devient `published_at` rempli, « masqué » devient un brouillon.
+  et `position`. Il n'y a plus de brouillon : `published_at` a été supprimé le 18/12/2026.
 - `Category` (name, slug unique) est commune à `Article` et `Film` (`category_id` facultatif, `restrict`).
   Trois rubriques d'origine : `prochains-rendez-vous`, `rendez-vous`, `xtras`. Leur slug est figé et elles ne
   se suppriment pas, pas plus qu'une catégorie utilisée.
@@ -184,8 +184,8 @@ Model: Screening (séance)
 Model: Article
   Table: articles
   Attributes: id, title string required, slug unique, excerpt text nullable, description longText nullable,
-    cover nullable, cover_alt nullable, medias json nullable, published_at datetime nullable, timestamps
-  Casts: medias array, published_at datetime
+    cover nullable, cover_alt nullable, medias json nullable, timestamps
+  Casts: medias array
 
 Model: Xtra
   Table: xtras
@@ -210,11 +210,8 @@ Factories pour chaque modèle (titres et noms via faker, slug = `Str::slug(title
 
 ### Règle du slug
 
-- **Rule:** à la création, le slug est rempli depuis le titre (`Str::slug`) quand le titre perd le focus ;
-  en édition il n'est plus modifié automatiquement. Le champ reste éditable, `required`, `alpha_dash`,
-  `unique(ignoreRecord: true)`.
-- Imports: `Filament\Schemas\Components\Utilities\Set`
-- Config titre : `->live(onBlur: true)->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null)`
+- **Rule:** le slug n'apparaît dans aucun formulaire. Le trait `App\Models\Concerns\HasSlug` le génère à la
+  création depuis le titre (ou le nom), avec un suffixe `-2`, `-3`… s'il est déjà pris. Il ne change plus ensuite.
 
 ## 3. Resources
 
@@ -251,8 +248,8 @@ Location: app/Filament/Resources/Films/FilmResource.php — record title `title`
 recherche globale sur `title`, `french_title`.
 
 Form (Columns: 2), sections :
-- **Section « Film »** (columnSpanFull, 2 colonnes) : `title` (TextInput, required, max:255, règle du slug),
-  `french_title` (TextInput, nullable, max:255), `slug` (TextInput, règle du slug), `excerpt` (Textarea,
+- **Section « Film »** (columnSpanFull, 2 colonnes) : `title` (TextInput, required, max:255),
+  `french_title` (TextInput, nullable, max:255), `excerpt` (Textarea,
   rows 3, max:500, columnSpanFull), `description` (RichEditor, dossier `films`).
 - **Section « Fiche technique »** (columnSpanFull, 2 colonnes) :
   - `directors` Select `->relationship('directors', 'name')->multiple()->searchable()->preload()->pivotData(['role' => FilmRole::Director->value])->createOptionForm([TextInput::make('name')->required()->maxLength(255)])`
@@ -288,15 +285,13 @@ Table : `starts_at` dateTime('D d/m/Y H:i') sortable (defaultSort asc), `film.ti
 Actions : Edit, Delete, ReplicateAction (« Dupliquer », pour ajouter vite une séance du même film).
 
 ### CineClubResource (« Rendez-vous ») et XtraResource
-Form : name/title + slug + excerpt (Textarea max 500) + description (RichEditor) + cover + cover_alt + `is_active` Toggle.
+Form : name/title + excerpt (Textarea max 500) + description (RichEditor) + cover + cover_alt + `is_active` Toggle.
 Table : `->reorderable('position')->defaultSort('position')`, cover, name, `is_active` IconColumn boolean (ToggleColumn).
 
 ### ArticleResource
-Form : title + slug + excerpt + description + cover + cover_alt + `medias` FileUpload
+Form : title + excerpt + description + cover + cover_alt + `medias` FileUpload
 `->multiple()->reorderable()->appendFiles()->disk('public')->directory('articles/medias')->acceptedFileTypes(['image/*', 'application/pdf'])->maxSize(10240)->maxFiles(20)->downloadable()`
-+ `published_at` DateTimePicker nullable (« vide = brouillon »).
-Table : cover, title searchable sortable, `published_at` sortable (« Brouillon » si null), defaultSort published_at desc.
-Filtre : TernaryFilter `published` (publiés / brouillons).
+Table : cover, title searchable sortable, defaultSort `position`, puis created_at desc.
 
 ### Simple resources (modales) : Venue, Person, Genre, Partner
 - Venue : name required, address, postal_code max 10, city, website_url url. Table : name, city, `screenings_count`.
@@ -312,9 +307,9 @@ All authenticated users (rôle unique « administrateur »). Pas de policy. `Use
 ## 6. Tests (Pest, `tests/Feature/Filament/Resources/`)
 
 - Chaque ressource : la page liste se charge et affiche ses enregistrements ; création et édition persistent.
-- Validation (datasets) : Film `title` required / max 255, `slug` unique et alpha_dash, `production_year`
+- Validation (datasets) : Film `title` required / max 255, `production_year`
   min 1888, `cover_alt` requis quand `cover` est rempli ; Screening `film_id`, `venue_id`, `starts_at` requis.
-- Slug : à la création, saisir le titre remplit le slug ; en édition, changer le titre ne change pas le slug.
+- Slug : à la création, le slug est généré depuis le titre et reste unique ; en édition, changer le titre ne change pas le slug.
 - Rôles : une personne à la fois réalisatrice et actrice d'un film ; la retirer des réalisateurs et enregistrer
   garde la ligne acteur (identités exactes dans `film_person`).
 - Semaine de cinéma : séances le mardi 04/08 23:00, le mercredi 05/08 00:00, le mardi 11/08 20:00 et le

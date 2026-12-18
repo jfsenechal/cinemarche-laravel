@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Articles\ArticleResource;
 use App\Filament\Resources\Articles\Pages\CreateArticle;
+use App\Filament\Resources\Articles\Pages\EditArticle;
 use App\Filament\Resources\Articles\Pages\ListArticles;
+use App\Filament\Resources\Articles\Pages\ViewArticle;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\Films\FilmResource;
+use App\Filament\Resources\Films\Pages\EditFilm;
+use App\Filament\Resources\Films\Pages\ViewFilm;
 use App\Filament\Resources\Genres\GenreResource;
 use App\Filament\Resources\Genres\Pages\ManageGenres;
 use App\Filament\Resources\Partners\Pages\ManagePartners;
 use App\Filament\Resources\Partners\PartnerResource;
 use App\Filament\Resources\People\Pages\ManagePeople;
 use App\Filament\Resources\People\PersonResource;
+use App\Filament\Resources\Users\Pages\EditUser;
+use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Venues\Pages\ManageVenues;
 use App\Filament\Resources\Venues\VenueResource;
 use App\Models\Article;
@@ -23,12 +29,14 @@ use App\Models\Genre;
 use App\Models\Partner;
 use App\Models\Person;
 use App\Models\Screening;
+use App\Models\User;
 use App\Models\Venue;
 use Database\Seeders\SiteContentSeeder;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Actions\ViewAction;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertModelMissing;
@@ -56,7 +64,6 @@ it('creates an article in a category', function () {
 
     livewire(CreateArticle::class)
         ->fillForm(['title' => 'Stages d’été', 'category_id' => $category->id])
-        ->assertSchemaStateSet(['slug' => 'stages-dete'])
         ->call('create')
         ->assertHasNoFormErrors();
 
@@ -78,7 +85,7 @@ it('filters articles by category', function () {
 
 it('lists articles by position, then newest first', function () {
     $last = Article::factory()->create(['position' => 2]);
-    $older = Article::factory()->create(['position' => 1, 'published_at' => now()->subDay()]);
+    $older = Article::factory()->create(['position' => 1, 'created_at' => now()->subDay()]);
     $newer = Article::factory()->create(['position' => 1]);
 
     livewire(ListArticles::class)
@@ -109,11 +116,21 @@ it('renames a built-in category without changing its slug', function () {
         ->loadTable()
         ->callAction(TestAction::make(EditAction::class)->table($category), data: [
             'name' => 'Les Xtras',
-            'slug' => 'autre-chose',
         ])
         ->assertHasNoFormErrors();
 
     expect($category->refresh())->name->toBe('Les Xtras')->slug->toBe(Category::XTRAS);
+});
+
+it('creates categories with the same name under distinct slugs', function () {
+    foreach (range(1, 2) as $ignored) {
+        livewire(ManageCategories::class)
+            ->callAction(CreateAction::class, data: ['name' => 'Ateliers'])
+            ->assertHasNoFormErrors();
+    }
+
+    expect(Category::query()->where('name', 'Ateliers')->orderBy('id')->pluck('slug')->all())
+        ->toBe(['ateliers', 'ateliers-2']);
 });
 
 it('seeds the site content once', function () {
@@ -122,31 +139,7 @@ it('seeds the site content once', function () {
 
     expect(Article::query()->inCategory(Category::RENDEZ_VOUS)->orderBy('position')->pluck('title')->all())
         ->toBe(['CinéAnimés', 'CinéSéniors', 'Midis-docus', 'Ciné-débats', 'CinéScolaires', 'CinéXtra'])
-        ->and(Article::query()->inCategory(Category::XTRAS)->count())->toBe(2)
-        ->and(Article::query()->whereNull('published_at')->exists())->toBeFalse();
-});
-
-it('creates a draft article', function () {
-    livewire(CreateArticle::class)
-        ->fillForm(['title' => 'Programme de la rentrée', 'published_at' => null])
-        ->call('create')
-        ->assertHasNoFormErrors();
-
-    assertDatabaseHas('articles', ['slug' => 'programme-de-la-rentree', 'published_at' => null]);
-});
-
-it('filters articles by publication', function () {
-    $published = Article::factory()->create();
-    $draft = Article::factory()->create(['published_at' => null]);
-
-    livewire(ListArticles::class)
-        ->loadTable()
-        ->filterTable('published', true)
-        ->assertCanSeeTableRecords([$published])
-        ->assertCanNotSeeTableRecords([$draft])
-        ->filterTable('published', false)
-        ->assertCanSeeTableRecords([$draft])
-        ->assertCanNotSeeTableRecords([$published]);
+        ->and(Article::query()->inCategory(Category::XTRAS)->count())->toBe(2);
 });
 
 it('creates a venue', function () {
@@ -197,4 +190,23 @@ it('renders every admin page', function (string $resource, string $model, array 
     'personnes' => [PersonResource::class, Person::class, ['index']],
     'genres' => [GenreResource::class, Genre::class, ['index']],
     'partenaires' => [PartnerResource::class, Partner::class, ['index']],
+]);
+
+it('offers deletion on the view page, not on the edit page', function (string $editPage, string $viewPage, string $model) {
+    $record = $model::factory()->create();
+
+    livewire($editPage, ['record' => $record->getRouteKey()])
+        ->assertActionVisible(ViewAction::class)
+        ->assertActionDoesNotExist(DeleteAction::class);
+
+    livewire($viewPage, ['record' => $record->getRouteKey()])
+        ->assertActionVisible(EditAction::class)
+        ->callAction(DeleteAction::class)
+        ->assertRedirect();
+
+    assertModelMissing($record);
+})->with([
+    'articles' => [EditArticle::class, ViewArticle::class, Article::class],
+    'films' => [EditFilm::class, ViewFilm::class, Film::class],
+    'utilisateurs' => [EditUser::class, ViewUser::class, User::class],
 ]);

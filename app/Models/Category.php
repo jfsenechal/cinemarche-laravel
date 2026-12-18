@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlug;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,7 @@ use function in_array;
 final class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
-    use HasFactory;
+    use HasFactory, HasSlug;
 
     public const string UPCOMING = 'prochains-rendez-vous';
 
@@ -47,5 +48,10 @@ final class Category extends Model
     public function films(): HasMany
     {
         return $this->hasMany(Film::class);
+    }
+
+    protected function slugSource(): string
+    {
+        return 'name';
     }
 }

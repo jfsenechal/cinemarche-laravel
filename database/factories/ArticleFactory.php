@@ -23,7 +23,6 @@ final class ArticleFactory extends Factory
             'slug' => Str::slug($title).'-'.fake()->unique()->numberBetween(1, 99999),
             'excerpt' => fake()->sentence(),
             'description' => '<p>'.fake()->paragraph().'</p>',
-            'published_at' => now(),
         ];
     }
 }

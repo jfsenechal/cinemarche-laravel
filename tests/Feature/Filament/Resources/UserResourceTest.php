@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -41,6 +42,15 @@ it('can render the edit page', function () {
             'name' => $user->name,
             'email' => $user->email,
         ]);
+});
+
+it('shows a user without the password field', function () {
+    $user = User::factory()->create();
+
+    livewire(ViewUser::class, ['record' => $user->id])
+        ->assertOk()
+        ->assertSchemaStateSet(['name' => $user->name, 'email' => $user->email])
+        ->assertFormFieldHidden('password');
 });
 
 it('has column', function (string $column) {
@@ -118,7 +128,7 @@ it('can update a user', function () {
 it('can delete a user', function () {
     $user = User::factory()->create();
 
-    livewire(EditUser::class, [
+    livewire(ViewUser::class, [
         'record' => $user->id,
     ])
         ->callAction(DeleteAction::class)

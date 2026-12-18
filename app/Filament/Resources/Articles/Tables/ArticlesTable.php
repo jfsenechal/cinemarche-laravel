@@ -11,7 +11,6 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,7 +20,7 @@ final class ArticlesTable
     {
         return $table
             ->reorderable('position')
-            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('position')->orderByDesc('published_at'))
+            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('position')->orderByDesc('created_at'))
             ->columns([
                 ImageColumn::make('cover')
                     ->label('Image')
@@ -35,11 +34,6 @@ final class ArticlesTable
                     ->label('Catégorie')
                     ->badge()
                     ->placeholder('—'),
-                TextColumn::make('published_at')
-                    ->label('Publié le')
-                    ->dateTime('d/m/Y H:i')
-                    ->placeholder('Brouillon')
-                    ->sortable(),
                 TextColumn::make('updated_at')
                     ->label('Modifié le')
                     ->dateTime('d/m/Y H:i')
@@ -51,16 +45,6 @@ final class ArticlesTable
                     ->label('Catégorie')
                     ->relationship('category', 'name')
                     ->preload(),
-                TernaryFilter::make('published')
-                    ->label('Publication')
-                    ->placeholder('Tous')
-                    ->trueLabel('Publiés')
-                    ->falseLabel('Brouillons')
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('published_at'),
-                        false: fn (Builder $query): Builder => $query->whereNull('published_at'),
-                        blank: fn (Builder $query): Builder => $query,
-                    ),
             ])
             ->recordActions([
                 EditAction::make(),

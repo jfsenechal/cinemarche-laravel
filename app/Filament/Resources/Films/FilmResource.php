@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Films;
 use App\Filament\Resources\Films\Pages\CreateFilm;
 use App\Filament\Resources\Films\Pages\EditFilm;
 use App\Filament\Resources\Films\Pages\ListFilms;
+use App\Filament\Resources\Films\Pages\ViewFilm;
 use App\Filament\Resources\Films\Schemas\FilmForm;
 use App\Filament\Resources\Films\Tables\FilmsTable;
 use App\Models\Film;
@@ -57,6 +58,7 @@ final class FilmResource extends Resource
         return [
             'index' => ListFilms::route('/'),
             'create' => CreateFilm::route('/create'),
+            'view' => ViewFilm::route('/{record}'),
             'edit' => EditFilm::route('/{record}/edit'),
         ];
     }

@@ -42,9 +42,6 @@ final class CategoryResource extends Resource
         return $schema
             ->components([
                 ContentFields::title('name', 'Nom'),
-                // Le site retrouve ses rubriques par leur slug : celui des rubriques d'origine est figé.
-                ContentFields::slug()
-                    ->disabled(fn (?Category $record): bool => $record?->isBuiltIn() ?? false),
             ]);
     }
 

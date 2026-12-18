@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Articles\Schemas;
 
 use App\Filament\Forms\ContentFields;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -22,7 +21,6 @@ final class ArticleForm
                     ->columns(2)
                     ->schema([
                         ContentFields::title(),
-                        ContentFields::slug(),
                         ContentFields::category(),
                         ContentFields::excerpt(),
                         ContentFields::description('articles'),
@@ -46,14 +44,6 @@ final class ArticleForm
                             ->maxSize(10240)
                             ->maxFiles(20)
                             ->columnSpanFull(),
-                    ]),
-                Section::make('Publication')
-                    ->columnSpanFull()
-                    ->schema([
-                        DateTimePicker::make('published_at')
-                            ->label('Publié le')
-                            ->seconds(false)
-                            ->helperText('Laisser vide pour garder l’article en brouillon.'),
                     ]),
             ]);
     }

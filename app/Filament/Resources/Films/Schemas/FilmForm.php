@@ -52,7 +52,6 @@ final class FilmForm
                         TextInput::make('french_title')
                             ->label('Titre en français')
                             ->maxLength(255),
-                        ContentFields::slug(),
                         ContentFields::category(),
                         ContentFields::excerpt(),
                         ContentFields::description('films'),

@@ -26,6 +26,7 @@ final class UserForm
                     ->required(),
                 TextInput::make('password')
                     ->password()
+                    ->hiddenOn('view')
                     ->required(fn ($livewire): bool => $livewire instanceof CreateUser)
                     ->revealable(filament()->arePasswordsRevealable())
                     ->rule(Password::default())

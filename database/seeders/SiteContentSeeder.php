@@ -71,7 +71,6 @@ final class SiteContentSeeder extends Seeder
                     ...$content,
                     'category_id' => $category->id,
                     'position' => $position++,
-                    'published_at' => now(),
                 ],
             );
         }
