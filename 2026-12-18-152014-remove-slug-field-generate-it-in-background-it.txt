@@ -1,0 +1,1149 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   /var/www/cinemarche-laravel
+
+
+❯ remove slug field, generate it in background, it must be unique               
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Skill(filament-development)
+  ⎿  Loaded skill
+
+● Skill(testing-best-practices)
+  ⎿  Loaded skill
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Je génère le slug dans un trait partagé par les modèles et je retire le champ
+  des trois formulaires.
+
+● Bash(cat > app/Models/Concerns/HasSlug.php <<'E'
+      <?php…)
+  ⎿  Traceback (most recent call last):
+       File "<stdin>", line 62, in <module>
+       File "<stdin>", line 5, in sub
+     … +329 lines (ctrl+o to expand)
+  ⎿  Created app/Models/Concerns/HasSlug.php +46
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +namespace App\Models\Concerns;                                 
+       6 +                                                               
+       7 +use Illuminate\Support\Str;                                    
+       8 +                                                               
+       9 +/**                                                            
+      10 + * Slug unique généré à la création depuis le titre. Il ne chan
+         +ge plus ensuite :                                              
+      11 + * renommer un contenu ne casse pas les adresses déjà publiées.
+      12 + */                                                            
+      13 +trait HasSlug                                                  
+      14 +{                                                              
+      15 +    protected static function bootHasSlug(): void              
+      16 +    {                                                          
+      17 +        static::creating(function (self $model): void {        
+      18 +            if (blank($model->slug)) {                         
+      19 +                $model->slug = $model->generateUniqueSlug();   
+      20 +            }                                                  
+      21 +        });                                                    
+      22 +    }                                                          
+      23 +                                                               
+      24 +    protected function slugSource(): string                    
+      25 +    {                                                          
+      26 +        return 'title';                                        
+      27 +    }                                                          
+      28 +                                                               
+      29 +    /**                                                        
+      30 +     * « orwell », puis « orwell-2 », « orwell-3 »… Un titre sa
+         +ns caractère utilisable                                        
+      31 +     * donne le nom du modèle (« film »).                      
+      32 +     */                                                        
+      33 +    private function generateUniqueSlug(): string              
+      34 +    {                                                          
+      35 +        $base = Str::slug((string) $this->getAttribute($this->s
+         +lugSource()))                                                  
+      36 +            ?: Str::slug(class_basename($this));               
+      37 +        $base = mb_rtrim(mb_substr($base, 0, 240), '-');       
+      38 +        $slug = $base;                                         
+      39 +                                                               
+      40 +        for ($suffix = 2; static::query()->where('slug', $slug)
+         +->exists(); $suffix++) {                                       
+     … +6 lines (ctrl+o to expand)
+  ⎿  Updated app/Models/Article.php +2 -1
+       5  namespace App\Models;
+       6 
+       7  use App\Models\Concerns\HasCategory;
+       8 +use App\Models\Concerns\HasSlug;                               
+       9  use Database\Factories\ArticleFactory;
+      10  use Illuminate\Database\Eloquent\Factories\HasFactory;
+      11  use Illuminate\Database\Eloquent\Model;
+     ...
+      13  final class Article extends Model
+      14  {
+      15      /** @use HasFactory<ArticleFactory> */
+      15 -    use HasCategory, HasFactory;                               
+      16 +    use HasCategory, HasFactory, HasSlug;                      
+      17 
+      18      protected function casts(): array
+      19      {
+  ⎿  Updated app/Models/Film.php +2 -1
+       7  use App\Enums\AgeRating;
+       8  use App\Enums\FilmRole;
+       9  use App\Models\Concerns\HasCategory;
+      10 +use App\Models\Concerns\HasSlug;                               
+      11  use Database\Factories\FilmFactory;
+      12  use Illuminate\Database\Eloquent\Casts\Attribute;
+      13  use Illuminate\Database\Eloquent\Factories\HasFactory;
+     ...
+      18  final class Film extends Model
+      19  {
+      20      /** @use HasFactory<FilmFactory> */
+      20 -    use HasCategory, HasFactory;                               
+      21 +    use HasCategory, HasFactory, HasSlug;                      
+      22 
+      23      /**
+      24       * 90 → « 1 h 30 », 120 → « 2 h », 45 → « 45 min ».
+  ⎿  Updated app/Models/Category.php +7 -1
+       4 
+       5  namespace App\Models;
+       6 
+       7 +use App\Models\Concerns\HasSlug;                               
+       8  use Database\Factories\CategoryFactory;
+       9  use Illuminate\Database\Eloquent\Factories\HasFactory;
+      10  use Illuminate\Database\Eloquent\Model;
+     ...
+      18  final class Category extends Model
+      19  {
+      20      /** @use HasFactory<CategoryFactory> */
+      20 -    use HasFactory;                                            
+      21 +    use HasFactory, HasSlug;                                   
+      22 
+      23      public const string UPCOMING = 'prochains-rendez-vous';
+      24 
+     ...
+      49      {
+      50          return $this->hasMany(Film::class);
+      51      }
+      52 +                                                               
+      53 +    protected function slugSource(): string                    
+      54 +    {                                                          
+      55 +        return 'name';                                         
+      56 +    }                                                          
+      57  }
+  ⎿  Updated app/Filament/Forms/ContentFields.php +1 -24
+       9  use Filament\Forms\Components\Select;
+      10  use Filament\Forms\Components\Textarea;
+      11  use Filament\Forms\Components\TextInput;
+      12 -use Filament\Schemas\Components\Utilities\Set;                 
+      13 -use Illuminate\Support\Str;                                    
+      12 
+      13  /**
+      14   * Champs partagés par les contenus du site (films, articles, c
+          atégories).
+      15   */
+      16  final class ContentFields
+      17  {
+      20 -    /**                                                        
+      21 -     * Titre qui remplit le slug à la création uniquement : en 
+         -édition, changer le titre                                      
+      22 -     * ne casse pas les adresses déjà publiées.                
+      23 -     */                                                        
+      18      public static function title(string $name = 'title', string
+           $label = 'Titre'): TextInput
+      19      {
+      20          return TextInput::make($name)
+      21              ->label($label)
+      22              ->required()
+      29 -            ->maxLength(255)                                   
+      30 -            ->live(onBlur: true)                               
+      31 -            ->afterStateUpdated(function (Set $set, ?string $st
+         -ate, string $operation): void {                                
+      32 -                if ($operation === 'create') {                 
+      33 -                    $set('slug', Str::slug((string) $state));  
+      34 -                }                                              
+      35 -            });                                                
+      23 +            ->maxLength(255);                                  
+      24      }
+      25 
+      38 -    public static function slug(): TextInput                   
+      39 -    {                                                          
+      40 -        return TextInput::make('slug')                         
+      41 -            ->label('Adresse (slug)')                          
+      42 -            ->required()                                       
+      43 -            ->maxLength(255)                                   
+      44 -            ->alphaDash()                                      
+      45 -            ->unique(ignoreRecord: true)                       
+      46 -            ->helperText('Partie de l’adresse de la page. Rempl
+         -ie depuis le titre, modifiable.');                             
+      47 -    }                                                          
+     … +4 lines (ctrl+o to expand)
+  ⎿  … +6 files changed
+     app/Filament/Resources/Articles/Schemas/ArticleForm.php
+     app/Filament/Resources/Films/Schemas/FilmForm.php
+     app/Filament/Resources/Categories/CategoryResource.php
+     +3 more
+
+● Code et tests passent ; seule la fin des retouches de documentation a échoué.
+  Je la termine.
+
+● Bash(python3 - <<'E'
+      b='blueprints/cinemarche.md'; s=open(b).read()…)
+  ⎿  , règle du slug) 2
+      `slug` (TextInput), 1
+      + slug + excerpt 2
+     … +93 lines (ctrl+o to expand)
+  ⎿  Updated blueprints/cinemarche.md +6 -6
+      248  recherche globale sur `title`, `french_title`.
+      249 
+      250  Form (Columns: 2), sections :
+      251 -- **Section « Film »** (columnSpanFull, 2 colonnes) : `title` 
+          -(TextInput, required, max:255, règle du slug),                
+      252 -  `french_title` (TextInput, nullable, max:255), `slug` (TextI
+          -nput, règle du slug), `excerpt` (Textarea,                    
+      251 +- **Section « Film »** (columnSpanFull, 2 colonnes) : `title` 
+          +(TextInput, required, max:255),                               
+      252 +  `french_title` (TextInput, nullable, max:255), `excerpt` (Te
+          +xtarea,                                                       
+      253    rows 3, max:500, columnSpanFull), `description` (RichEditor,
+            dossier `films`).
+      254  - **Section « Fiche technique »** (columnSpanFull, 2 colonnes)
+            :
+      255    - `directors` Select `->relationship('directors', 'name')->m
+           ultiple()->searchable()->preload()->pivotData(['role' => FilmR
+           ole::Director->value])->createOptionForm([TextInput::make('nam
+           e')->required()->maxLength(255)])`
+     ...
+      285  Actions : Edit, Delete, ReplicateAction (« Dupliquer », pour a
+           jouter vite une séance du même film).
+      286 
+      287  ### CineClubResource (« Rendez-vous ») et XtraResource
+      288 -Form : name/title + slug + excerpt (Textarea max 500) + descri
+          -ption (RichEditor) + cover + cover_alt + `is_active` Toggle.  
+      288 +Form : name/title + excerpt (Textarea max 500) + description (
+          +RichEditor) + cover + cover_alt + `is_active` Toggle.         
+      289  Table : `->reorderable('position')->defaultSort('position')`,
+           cover, name, `is_active` IconColumn boolean (ToggleColumn).
+      290 
+      291  ### ArticleResource
+      292 -Form : title + slug + excerpt + description + cover + cover_al
+          -t + `medias` FileUpload                                       
+      292 +Form : title + excerpt + description + cover + cover_alt + `me
+          +dias` FileUpload                                              
+      293  `->multiple()->reorderable()->appendFiles()->disk('public')->d
+           irectory('articles/medias')->acceptedFileTypes(['image/*', 'ap
+           plication/pdf'])->maxSize(10240)->maxFiles(20)->downloadable()
+           `
+      294  + `published_at` DateTimePicker nullable (« vide = brouillon »
+           ).
+      295  Table : cover, title searchable sortable, `published_at` sorta
+           ble (« Brouillon » si null), defaultSort published_at desc.
+     ...
+      309  ## 6. Tests (Pest, `tests/Feature/Filament/Resources/`)
+      310 
+      311  - Chaque ressource : la page liste se charge et affiche ses en
+           registrements ; création et édition persistent.
+      312 -- Validation (datasets) : Film `title` required / max 255, `sl
+          -ug` unique et alpha_dash, `production_year`                   
+      312 +- Validation (datasets) : Film `title` required / max 255, `pr
+          +oduction_year`                                                
+      313    min 1888, `cover_alt` requis quand `cover` est rempli ; Scre
+           ening `film_id`, `venue_id`, `starts_at` requis.
+      314 -- Slug : à la création, saisir le titre remplit le slug ; en é
+          -dition, changer le titre ne change pas le slug.               
+      314 +- Slug : à la création, le slug est généré depuis le titre et 
+          +reste unique ; en édition, changer le titre ne change pas le s
+          +lug.                                                          
+      315  - Rôles : une personne à la fois réalisatrice et actrice d'un
+           film ; la retirer des réalisateurs et enregistrer
+      316    garde la ligne acteur (identités exactes dans `film_person`)
+           .
+      317  - Semaine de cinéma : séances le mardi 04/08 23:00, le mercred
+           i 05/08 00:00, le mardi 11/08 20:00 et le
+  ⎿  Updated AGENTS.md +1
+      10  - **Site public** en Blade (`resources/views/`), Tailwind CSS v
+          4 via Vite (`resources/css/app.css`, `resources/js/app.js`). Il
+           doit reprendre la maquette de `data/cinedesign/` (voir plus ba
+          s).
+      11  - **Modèle de contenu :** brief dans `data/prompt.txt`, plan dé
+          taillé (Filament Blueprint) dans [blueprints/cinemarche.md](blu
+          eprints/cinemarche.md), avec ses décisions de domaine. Simplifi
+          é à la demande du porteur du projet (15/12/2026) :
+      12    - `Category` : rubrique commune aux films et aux articles (tr
+          ait `HasCategory`, scope `inCategory($slug)`). Trois rubriques
+          d'origine, créées par la migration et retrouvées par leur slug
+          (constantes de `Category`) : `prochains-rendez-vous` (films à m
+          ettre en avant), `rendez-vous` (ciné-clubs), `xtras`. Leur nom
+          se modifie, pas leur slug.
+      13 +  - Le slug (films, articles, catégories) n'est pas dans les fo
+         +rmulaires : le trait `HasSlug` le génère à la création, unique,
+         + et il ne change plus ensuite.                                 
+      14    - `Article` : tout le contenu rédactionnel, ciné-clubs et Xtr
+          as compris (il n'y a plus de modèles `CineClub` ni `Xtra`). Ord
+          re d'affichage dans `position`, brouillon si `published_at` est
+           vide.
+      15    - `Film`, avec ses `Screening` (séance : date-heure, lieu, ar
+          ticle « rendez-vous » et mention facultatifs), saisies dans le
+          formulaire du film, sans ressource à part.
+      16    - `Venue`, `Person`, `Genre`, `Partner`. Réalisateurs et acte
+          urs partagent le pivot `film_person` (colonne `role`, enum `Fil
+          mRole`).
+
+● The slug field is gone from the film, article and category forms. The slug is
+  now generated when the record is created, and it is always unique. The full
+  test suite (87 tests) and PHPStan pass; nothing is committed yet.
+
+  - Generation: a new trait, app/Models/Concerns/HasSlug.php, builds the slug
+    from the title, or from the name for categories.
+  - Uniqueness: if the slug is already taken, it gets a suffix: orwell,
+    orwell-2, orwell-3. The unique index in the database is still there as a
+    safeguard.
+  - Edge cases: a title with no usable characters (such as ???) falls back to
+    film, article or category. Very long titles are cut to 240 characters before
+    any suffix.
+  - Renaming: changing a title later does not change the slug, so published
+    addresses keep working and the three built-in categories are still found. A
+    typo in the original title therefore stays in the address, and the admin no
+    longer has a way to fix it.
+
+  I replaced the tests that covered the old field (auto-fill, and the unique and
+  alpha_dash validation) with tests for the generated slug. I also updated
+  AGENTS.md and blueprints/cinemarche.md to describe the new rule.
+
+✻ Cooked for 51s · done 1:59 PM
+
+❯ for all EditAction page remove deleteAction and add ViewAction, in actionView 
+  page add deleteAction                                                         
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● There are no view pages yet, so I'm creating one for films, articles and
+  users, the three resources that have an edit page.
+
+● Bash(python3 - <<'E'
+      def sub(p,*rs):…)
+  ⎿  {"tool":"pint","result":"fixed","files":[{"path":"app\/Filament\/Resou
+     rces\/Users\/UserResource.php","fixers":["types_spaces","binary_operat
+     or_spaces"]}]}and instruction how to fix it.
+     … +94 lines (ctrl+o to expand)
+  ⎿  Created app/Filament/Resources/Articles/Pages/ViewArticle.php +23
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +namespace App\Filament\Resources\Articles\Pages;               
+       6 +                                                               
+       7 +use App\Filament\Resources\Articles\ArticleResource;           
+       8 +use Filament\Actions\DeleteAction;                             
+       9 +use Filament\Actions\EditAction;                               
+      10 +use Filament\Resources\Pages\ViewRecord;                       
+      11 +                                                               
+      12 +final class ViewArticle extends ViewRecord                     
+      13 +{                                                              
+      14 +    protected static string $resource = ArticleResource::class;
+      15 +                                                               
+      16 +    protected function getHeaderActions(): array               
+      17 +    {                                                          
+      18 +        return [                                               
+      19 +            EditAction::make(),                                
+      20 +            DeleteAction::make(),                              
+      21 +        ];                                                     
+      22 +    }                                                          
+      23 +}                                                              
+  ⎿  Updated app/Filament/Resources/Articles/Pages/EditArticle.php +2 -2
+       5  namespace App\Filament\Resources\Articles\Pages;
+       6 
+       7  use App\Filament\Resources\Articles\ArticleResource;
+       8 -use Filament\Actions\DeleteAction;                             
+       8 +use Filament\Actions\ViewAction;                               
+       9  use Filament\Resources\Pages\EditRecord;
+      10 
+      11  final class EditArticle extends EditRecord
+     ...
+      15      protected function getHeaderActions(): array
+      16      {
+      17          return [
+      18 -            DeleteAction::make(),                              
+      18 +            ViewAction::make(),                                
+      19          ];
+      20      }
+      21  }
+  ⎿  Updated app/Filament/Resources/Articles/ArticleResource.php +2
+       7  use App\Filament\Resources\Articles\Pages\CreateArticle;
+       8  use App\Filament\Resources\Articles\Pages\EditArticle;
+       9  use App\Filament\Resources\Articles\Pages\ListArticles;
+      10 +use App\Filament\Resources\Articles\Pages\ViewArticle;         
+      11  use App\Filament\Resources\Articles\Schemas\ArticleForm;
+      12  use App\Filament\Resources\Articles\Tables\ArticlesTable;
+      13  use App\Models\Article;
+     ...
+      53          return [
+      54              'index' => ListArticles::route('/'),
+      55              'create' => CreateArticle::route('/create'),
+      56 +            'view' => ViewArticle::route('/{record}'),         
+      57              'edit' => EditArticle::route('/{record}/edit'),
+      58          ];
+      59      }
+  ⎿  Created app/Filament/Resources/Films/Pages/ViewFilm.php +23
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +namespace App\Filament\Resources\Films\Pages;                  
+       6 +                                                               
+       7 +use App\Filament\Resources\Films\FilmResource;                 
+       8 +use Filament\Actions\DeleteAction;                             
+       9 +use Filament\Actions\EditAction;                               
+      10 +use Filament\Resources\Pages\ViewRecord;                       
+      11 +                                                               
+      12 +final class ViewFilm extends ViewRecord                        
+      13 +{                                                              
+      14 +    protected static string $resource = FilmResource::class;   
+      15 +                                                               
+      16 +    protected function getHeaderActions(): array               
+      17 +    {                                                          
+      18 +        return [                                               
+      19 +            EditAction::make(),                                
+      20 +            DeleteAction::make(),                              
+      21 +        ];                                                     
+      22 +    }                                                          
+      23 +}                                                              
+  ⎿  Updated app/Filament/Resources/Films/Pages/EditFilm.php +2 -2
+       5  namespace App\Filament\Resources\Films\Pages;
+       6 
+       7  use App\Filament\Resources\Films\FilmResource;
+       8 -use Filament\Actions\DeleteAction;                             
+       8 +use Filament\Actions\ViewAction;                               
+       9  use Filament\Resources\Pages\EditRecord;
+      10 
+      11  final class EditFilm extends EditRecord
+     ...
+      15      protected function getHeaderActions(): array
+      16      {
+      17          return [
+      18 -            DeleteAction::make(),                              
+      18 +            ViewAction::make(),                                
+      19          ];
+      20      }
+      21  }
+  ⎿  … +7 files changed
+     app/Filament/Resources/Films/FilmResource.php
+     app/Filament/Resources/Users/Pages/ViewUser.php
+     app/Filament/Resources/Users/Pages/EditUser.php
+     +4 more
+
+● The edit pages for films, articles and users now have a View button instead of
+  Delete. Delete has moved to new view pages, which I had to create because
+  none existed. All 91 tests pass; nothing is committed yet.
+
+  - View pages: each one shows the form read-only, at /admin/…/{record}. I also
+    added an Edit button next to Delete so you can go back to editing.
+  - Users: the password field is hidden on the view page.
+  - Navigation changes: now that a view page exists, Filament opens it when you
+    click a table row, choose a global search result or create a record. Before,
+    these opened the edit page.
+  - Not changed: the Edit and Delete buttons on table rows, and bulk delete.
+    Categories, genres, people, partners and venues have no edit page (they use
+    pop-ups), so they stay as they were.
+
+  Unused method in your changes: PHPStan reports one error in your uncommitted
+  edits to app/Providers/AppServiceProvider.php:84. configureRichEditor() is
+  never called, so your custom editor toolbar isn't applied. Adding
+  $this->configureRichEditor(); to boot() should fix both. I left that file
+  alone since you seem to be working on it.
+
+✻ Brewed for 36s · done 2:06 PM
+
+❯ remove published_at property                                                  
+  ⎿  ⧉ Selected 1 line from app/Models/Article.php in PhpStorm
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I'm removing it everywhere: form, table, filter, factory, seeder and tests,
+  with a new migration to drop the column.
+
+● Bash(cat > database/migrations/2026_12_18_090000_drop_published_at_from_articl
+      es_table.php <<'E'
+      <?php…)
+  ⎿  {"tool":"pint","result":"passed"}[1]-  Done                    php art
+     isan test --compact > $S/t 2>&1
+     [2]+  Exit 1                  vendor/bin/phpstan analyse --no-progress
+     … +74 lines (ctrl+o to expand)
+  ⎿  Created database/migrations/2026_12_18_090000_drop_published_at_from_a
+     rticles_table.php +18
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +use Illuminate\Database\Migrations\Migration;                  
+       6 +use Illuminate\Database\Schema\Blueprint;                      
+       7 +use Illuminate\Support\Facades\Schema;                         
+       8 +                                                               
+       9 +return new class() extends Migration                           
+      10 +{                                                              
+      11 +    public function up(): void                                 
+      12 +    {                                                          
+      13 +        Schema::table('articles', function (Blueprint $table): 
+         +void {                                                         
+      14 +            $table->dropIndex(['published_at']);               
+      15 +            $table->dropColumn('published_at');                
+      16 +        });                                                    
+      17 +    }                                                          
+      18 +};                                                             
+  ⎿  Updated app/Filament/Resources/Articles/Schemas/ArticleForm.php -9
+       5  namespace App\Filament\Resources\Articles\Schemas;
+       6 
+       7  use App\Filament\Forms\ContentFields;
+       8 -use Filament\Forms\Components\DateTimePicker;                  
+       8  use Filament\Forms\Components\FileUpload;
+       9  use Filament\Schemas\Components\Section;
+      10  use Filament\Schemas\Schema;
+     ...
+      45                              ->maxFiles(20)
+      46                              ->columnSpanFull(),
+      47                      ]),
+      49 -                Section::make('Publication')                   
+      50 -                    ->columnSpanFull()                         
+      51 -                    ->schema([                                 
+      52 -                        DateTimePicker::make('published_at')   
+      53 -                            ->label('Publié le')               
+      54 -                            ->seconds(false)                   
+      55 -                            ->helperText('Laisser vide pour gar
+         -der l’article en brouillon.'),                                 
+      56 -                    ]),                                        
+      48              ]);
+      49      }
+      50  }
+  ⎿  Updated app/Models/Article.php -1
+      20          return [
+      21              'medias' => 'array',
+      22              'position' => 'integer',
+      23 -            'published_at' => 'datetime',                      
+      23          ];
+      24      }
+      25  }
+  ⎿  Updated app/Filament/Resources/Articles/Tables/ArticlesTable.php +1
+     -17
+      11  use Filament\Tables\Columns\ImageColumn;
+      12  use Filament\Tables\Columns\TextColumn;
+      13  use Filament\Tables\Filters\SelectFilter;
+      14 -use Filament\Tables\Filters\TernaryFilter;                     
+      14  use Filament\Tables\Table;
+      15  use Illuminate\Database\Eloquent\Builder;
+      16 
+     ...
+      20      {
+      21          return $table
+      22              ->reorderable('position')
+      24 -            ->defaultSort(fn (Builder $query): Builder => $quer
+         -y->orderBy('position')->orderByDesc('published_at'))           
+      23 +            ->defaultSort(fn (Builder $query): Builder => $quer
+         +y->orderBy('position')->orderByDesc('created_at'))             
+      24              ->columns([
+      25                  ImageColumn::make('cover')
+      26                      ->label('Image')
+     ...
+      34                      ->label('Catégorie')
+      35                      ->badge()
+      36                      ->placeholder('—'),
+      38 -                TextColumn::make('published_at')               
+      39 -                    ->label('Publié le')                       
+      40 -                    ->dateTime('d/m/Y H:i')                    
+      41 -                    ->placeholder('Brouillon')                 
+      42 -                    ->sortable(),                              
+      37                  TextColumn::make('updated_at')
+      38                      ->label('Modifié le')
+      39                      ->dateTime('d/m/Y H:i')
+     ...
+      45                      ->label('Catégorie')
+      46                      ->relationship('category', 'name')
+      47                      ->preload(),
+      54 -                TernaryFilter::make('published')               
+      55 -                    ->label('Publication')                     
+      56 -                    ->placeholder('Tous')                      
+      57 -                    ->trueLabel('Publiés')                     
+      58 -                    ->falseLabel('Brouillons')                 
+      59 -                    ->queries(                                 
+      60 -                        true: fn (Builder $query): Builder => $
+         -query->whereNotNull('published_at'),                           
+      61 -                        false: fn (Builder $query): Builder => 
+         -$query->whereNull('published_at'),                             
+      62 -                        blank: fn (Builder $query): Builder => 
+         -$query,                                                        
+      63 -                    ),                                         
+      48              ])
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated database/factories/ArticleFactory.php -1
+      23              'slug' => Str::slug($title).'-'.fake()->unique()->n
+          umberBetween(1, 99999),
+      24              'excerpt' => fake()->sentence(),
+      25              'description' => '<p>'.fake()->paragraph().'</p>',
+      26 -            'published_at' => now(),                           
+      26          ];
+      27      }
+      28  }
+  ⎿  … +4 files changed
+     database/seeders/SiteContentSeeder.php
+     tests/Feature/Filament/Resources/SiteResourcesTest.php
+     AGENTS.md
+     +1 more
+
+● published_at is gone from the code, but I haven't run the migration on your 
+  MariaDB database, because dropping the column permanently deletes the stored
+  dates. All 89 tests pass; nothing is committed yet.
+
+  - Removed: the model cast, the "Publication" section of the article form, the
+    "Publié le" column, the published/draft filter, and the factory and seeder
+    values.
+  - Migration: database/migrations/2026_12_18_090000_drop_published_at_from_arti
+    cles_table.php drops the column and its index. It has no rollback, like your
+    other migrations.
+  - Sorting: articles are still ordered by position; ties now go to the most
+    recently created instead of the most recently published.
+  - No more drafts: every saved article now counts as public once the site is
+    built. None of your 8 current articles is a draft, so nothing hidden will be
+    exposed.
+  - Tests and docs: I removed the two tests for drafts and the publication
+    filter, since those features no longer exist. AGENTS.md and the blueprint
+    are updated.
+
+  The app works without the migration in the meantime, since the column accepts
+  empty values. PHPStan still reports only the unused configureRichEditor() in
+  AppServiceProvider.php, which I left alone.
+
+  Do you want me to run php artisan migrate now, which permanently deletes the
+  published_at column and its dates from the articles table in your local
+  MariaDB database?
+
+✻ Sautéed for 31s · done 2:11 PM
+
+❯ yes, run the migration                                                        
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The migration ran: the published_at column is gone from the articles table,
+  and all 8 articles are still there. It was the only pending migration.
+
+  Nothing is committed yet. Any other copy of the site will need php artisan 
+  migrate when you deploy. Check there for drafts first, because they will no
+  longer be marked as such.
+
+✻ Baked for 8s · done 2:14 PM
+
+❯ remove it, and in db schema                                                   
+  ⎿  ⧉ Selected 9 lines from app/Filament/Resources/Films/Schemas/FilmForm.php 
+     in PhpStorm
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The screenings table is empty, so dropping article_id loses nothing. I'm
+  removing the field, the relationship and the column, and will run the
+  migration once the tests pass.
+● Bash(cat > database/migrations/2026_12_18_090001_drop_article_id_from_screenin
+      gs_table.php <<'E'
+      <?php…)
+  ⎿  {"tool":"pint","result":"passed"}[2]+  Exit 1                  vendor/
+     bin/phpstan analyse --no-progress --memory-limit=1G > $S/stan 2>&1
+     stan=1
+     … +127 lines (ctrl+o to expand)
+  ⎿  Created database/migrations/2026_12_18_090001_drop_article_id_from_scr
+     eenings_table.php +17
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +use Illuminate\Database\Migrations\Migration;                  
+       6 +use Illuminate\Database\Schema\Blueprint;                      
+       7 +use Illuminate\Support\Facades\Schema;                         
+       8 +                                                               
+       9 +return new class() extends Migration                           
+      10 +{                                                              
+      11 +    public function up(): void                                 
+      12 +    {                                                          
+      13 +        Schema::table('screenings', function (Blueprint $table)
+         +: void {                                                       
+      14 +            $table->dropConstrainedForeignId('article_id');    
+      15 +        });                                                    
+      16 +    }                                                          
+      17 +};                                                             
+  ⎿  Updated app/Filament/Resources/Films/Schemas/FilmForm.php -13
+       7  use App\Enums\AgeRating;
+       8  use App\Enums\FilmRole;
+       9  use App\Filament\Forms\ContentFields;
+      10 -use App\Models\Category;                                       
+      11 -use App\Models\Screening;                                      
+      10  use Filament\Forms\Components\DateTimePicker;
+      11  use Filament\Forms\Components\FileUpload;
+      12  use Filament\Forms\Components\Repeater;
+     ...
+      19  use Filament\Schemas\Components\Section;
+      20  use Filament\Schemas\Schema;
+      21  use Illuminate\Database\Eloquent\Builder;
+      24 -use Illuminate\Database\Eloquent\Model;                        
+      22 
+      23  final class FilmForm
+      24  {
+     ...
+      144              ->table([
+      145                  TableColumn::make('Date et heure')->markAsRequ
+           ired(),
+      146                  TableColumn::make('Lieu')->markAsRequired(),
+      150 -                TableColumn::make('Rendez-vous'),             
+      147                  TableColumn::make('Mention'),
+      148              ])
+      149              ->schema([
+     ...
+      157                      ->relationship('venue', 'name')
+      158                      ->preload()
+      159                      ->required(),
+      164 -                // L'article déjà enregistré reste proposé mêm
+          -e s'il a changé de catégorie depuis.                          
+      165 -                Select::make('article_id')                    
+      166 -                    ->label('Rendez-vous')                    
+      167 -                    ->relationship('article', 'title', fn (Bui
+          -lder $query, ?Model $record): Builder => $query               
+      168 -                        ->where(fn (Builder $query): Builder =
+          -> $query                                                      
+      169 -                            ->whereRelation('category', 'slug'
+          -, Category::RENDEZ_VOUS)                                      
+      170 -                            ->orWhere('articles.id', $record i
+          -nstanceof Screening ? $record->article_id : null)))           
+      171 -                    ->preload()                               
+      172 -                    ->placeholder('Aucun'),                   
+      160                  TextInput::make('label')
+      161                      ->label('Mention')
+      162                      ->maxLength(100)
+  ⎿  Updated app/Models/Screening.php -10
+      49      }
+      50 
+      51      /**
+      52 -     * Le rendez-vous (ciné-club) dont la séance fait partie.  
+      53 -     *                                                         
+      54 -     * @return BelongsTo<Article, $this>                       
+      55 -     */                                                        
+      56 -    public function article(): BelongsTo                       
+      57 -    {                                                          
+      58 -        return $this->belongsTo(Article::class);               
+      59 -    }                                                          
+      60 -                                                               
+      61 -    /**                                                        
+      52       * @param  Builder<self>  $query
+      53       */
+      54      #[Scope]
+  ⎿  Updated tests/Feature/Filament/Resources/FilmResourceTest.php +3 -29
+       7  use App\Filament\Resources\Films\Pages\CreateFilm;
+       8  use App\Filament\Resources\Films\Pages\EditFilm;
+       9  use App\Filament\Resources\Films\Pages\ListFilms;
+      10 -use App\Models\Article;                                        
+      10  use App\Models\Category;
+      11  use App\Models\Film;
+      12  use App\Models\Genre;
+     ...
+      157      $undoRepeaterFake = Repeater::fake();
+      158      $venue = Venue::factory()->create();
+      159      $category = Category::query()->where('slug', Category::UPC
+           OMING)->sole();
+      161 -    $cineClub = Article::factory()->create([                  
+      162 -        'category_id' => Category::query()->where('slug', Cate
+          -gory::RENDEZ_VOUS)->value('id'),                              
+      163 -    ]);                                                       
+      160 
+      161      livewire(CreateFilm::class)
+      162          ->fillForm([
+      163              'title' => 'Soulèvements',
+      164              'category_id' => $category->id,
+      165              'screenings' => [
+      170 -                ['starts_at' => '2026-08-05 14:00:00', 'venue_
+          -id' => $venue->id, 'article_id' => $cineClub->id],            
+      166 +                ['starts_at' => '2026-08-05 14:00:00', 'venue_
+          +id' => $venue->id],                                           
+      167                  ['starts_at' => '2026-08-07 20:00:00', 'venue_
+           id' => $venue->id, 'label' => 'Rencontre'],
+      168              ],
+      169          ])
+     ...
+      175      $film = Film::query()->inCategory(Category::UPCOMING)->sol
+           e();
+      176 
+      177      expect($film->screenings()->count())->toBe(2);
+      182 -    assertDatabaseHas('screenings', ['film_id' => $film->id, '
+          -starts_at' => '2026-08-05 14:00:00', 'article_id' => $cineClub
+          -->id]);                                                       
+      183 -    assertDatabaseHas('screenings', ['film_id' => $film->id, '
+          -starts_at' => '2026-08-07 20:00:00', 'article_id' => null, 'la
+          -bel' => 'Rencontre']);                                        
+      178 +    assertDatabaseHas('screenings', ['film_id' => $film->id, '
+          +starts_at' => '2026-08-05 14:00:00']);                        
+      179 +    assertDatabaseHas('screenings', ['film_id' => $film->id, '
+          +starts_at' => '2026-08-07 20:00:00', 'label' => 'Rencontre']);
+      180  });
+      181 
+      182  it('updates and removes the film’s screenings without touching
+            other films', function () {
+     ...
+      195          ->and($other->fresh())->not->toBeNull();
+      196  });
+      197 
+      202 -it('only offers « Nos rendez-vous » articles for a screening, 
+          -and keeps one that changed category', function () {           
+      203 -    $film = Film::factory()->create();                        
+      204 -    $xtra = Article::factory()->create([                      
+     … +22 lines (ctrl+o to expand)
+  ⎿  Updated AGENTS.md +1 -1
+      12    - `Category` : rubrique commune aux films et aux articles (tr
+          ait `HasCategory`, scope `inCategory($slug)`). Trois rubriques
+          d'origine, créées par la migration et retrouvées par leur slug
+          (constantes de `Category`) : `prochains-rendez-vous` (films à m
+          ettre en avant), `rendez-vous` (ciné-clubs), `xtras`. Leur nom
+          se modifie, pas leur slug.
+      13    - Le slug (films, articles, catégories) n'est pas dans les fo
+          rmulaires : le trait `HasSlug` le génère à la création, unique,
+           et il ne change plus ensuite.
+      14    - `Article` : tout le contenu rédactionnel, ciné-clubs et Xtr
+          as compris (il n'y a plus de modèles `CineClub` ni `Xtra`). Ord
+          re d'affichage dans `position`. Pas de brouillon ni de date de
+          publication (`published_at` supprimé le 18/12/2026).
+      15 -  - `Film`, avec ses `Screening` (séance : date-heure, lieu, ar
+         -ticle « rendez-vous » et mention facultatifs), saisies dans le 
+         -formulaire du film, sans ressource à part.                     
+      15 +  - `Film`, avec ses `Screening` (séance : date-heure, lieu, me
+         +ntion facultative ; sans lien avec un article), saisies dans le
+         + formulaire du film, sans ressource à part.                    
+      16    - `Venue`, `Person`, `Genre`, `Partner`. Réalisateurs et acte
+          urs partagent le pivot `film_person` (colonne `role`, enum `Fil
+          mRole`).
+      17    - La semaine de programmation va du mercredi au mardi (`Scree
+          ning::cinemaWeekBounds()`). Fichiers sur le disque `public`, ch
+          aque image de couverture avec son texte alternatif (`cover_alt`
+          ). Champs communs aux contenus : `app/Filament/Forms/ContentFie
+          lds.php`.
+      18  - **Données de départ :** `php artisan db:seed --class=SiteCont
+          entSeeder` (lieux, articles des six ciné-clubs et des Xtras, pa
+          rtenaires repris de la maquette ; relançable sans doublon).
+  ⎿  … +1 file changed
+     blueprints/cinemarche.md
+
+● The "Rendez-vous" field is gone from the screenings in the film form, and the
+  article_id column is dropped from your screenings table. All 88 tests pass;
+  nothing is committed yet.
+
+  - Database: I ran the new migration,
+    2026_12_18_090001_drop_article_id_from_screenings_table.php. The table had
+    no rows, so no data was lost. The migration has no rollback.
+  - Code: I removed the article() relationship from Screening, the matching
+    table column in the form, and the imports that were no longer used.
+  - Tests and docs: I removed the test that covered only this field and took the
+    field out of the film creation test. AGENTS.md and the blueprint are
+    updated.
+
+  For the public site: a screening can no longer be linked to a ciné-club. To
+  show "CinéSéniors" next to a time in the weekly grid, you would type it in the
+  free-text "Mention" field.
+
+  PHPStan still reports only the unused configureRichEditor() in
+  AppServiceProvider.php.
+
+✻ Worked for 33s · done 2:20 PM
+
+❯ a film can be linked to "one of 6 cine clubs" globally not by screening       
+
+● I'm adding an optional "Ciné-club" to the film itself, chosen from the
+  articles in the "Nos rendez-vous" category.
+
+● Bash(cat >
+      database/migrations/2026_12_18_090002_add_cine_club_id_to_films_table.php
+      <<'E'
+      <?php…)
+  ⎿  {"tool":"pint","result":"passed"}[2]+  Exit 1                  vendor/
+     bin/phpstan analyse --no-progress --memory-limit=1G > $S/stan 2>&1
+     stan=1
+     … +21 lines (ctrl+o to expand)
+  ⎿  Created database/migrations/2026_12_18_090002_add_cine_club_id_to_film
+     s_table.php +17
+       1 +<?php                                                          
+       2 +                                                               
+       3 +declare(strict_types=1);                                       
+       4 +                                                               
+       5 +use Illuminate\Database\Migrations\Migration;                  
+       6 +use Illuminate\Database\Schema\Blueprint;                      
+       7 +use Illuminate\Support\Facades\Schema;                         
+       8 +                                                               
+       9 +return new class() extends Migration                           
+      10 +{                                                              
+      11 +    public function up(): void                                 
+      12 +    {                                                          
+      13 +        Schema::table('films', function (Blueprint $table): voi
+         +d {                                                            
+      14 +            $table->foreignId('cine_club_id')->nullable()->afte
+         +r('category_id')->constrained('articles')->nullOnDelete();     
+      15 +        });                                                    
+      16 +    }                                                          
+      17 +};                                                             
+  ⎿  Updated app/Models/Film.php +11
+      12  use Illuminate\Database\Eloquent\Casts\Attribute;
+      13  use Illuminate\Database\Eloquent\Factories\HasFactory;
+      14  use Illuminate\Database\Eloquent\Model;
+      15 +use Illuminate\Database\Eloquent\Relations\BelongsTo;          
+      16  use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+      17  use Illuminate\Database\Eloquent\Relations\HasMany;
+      18 
+     ...
+      43      }
+      44 
+      45      /**
+      46 +     * Le ciné-club dont le film fait partie : un article de « 
+         +Nos rendez-vous ».                                             
+      47 +     *                                                         
+      48 +     * @return BelongsTo<Article, $this>                       
+      49 +     */                                                        
+      50 +    public function cineClub(): BelongsTo                      
+      51 +    {                                                          
+      52 +        return $this->belongsTo(Article::class, 'cine_club_id')
+         +;                                                              
+      53 +    }                                                          
+      54 +                                                               
+      55 +    /**                                                        
+      56       * @return HasMany<Screening, $this>
+      57       */
+      58      public function screenings(): HasMany
+  ⎿  Updated app/Filament/Resources/Films/Schemas/FilmForm.php +19
+       7  use App\Enums\AgeRating;
+       8  use App\Enums\FilmRole;
+       9  use App\Filament\Forms\ContentFields;
+      10 +use App\Models\Category;                                       
+      11 +use App\Models\Film;                                           
+      12  use Filament\Forms\Components\DateTimePicker;
+      13  use Filament\Forms\Components\FileUpload;
+      14  use Filament\Forms\Components\Repeater;
+     ...
+      52                              ->label('Titre en français')
+      53                              ->maxLength(255),
+      54                          ContentFields::category(),
+      55 +                        self::cineClub(),                      
+      56                          ContentFields::excerpt(),
+      57                          ContentFields::description('films'),
+      58                      ]),
+     ...
+      139              ]);
+      140      }
+      141 
+      142 +    /**                                                       
+      143 +     * Le ciné-club déjà enregistré reste proposé même si son 
+          +article a changé de catégorie depuis.                         
+      144 +     */                                                       
+      145 +    private static function cineClub(): Select                
+      146 +    {                                                         
+      147 +        return Select::make('cine_club_id')                   
+      148 +            ->label('Ciné-club')                              
+      149 +            ->relationship('cineClub', 'title', fn (Builder $q
+          +uery, ?Film $record): Builder => $query                       
+      150 +                ->where(fn (Builder $query): Builder => $query
+      151 +                    ->whereRelation('category', 'slug', Catego
+          +ry::RENDEZ_VOUS)                                              
+      152 +                    ->orWhere('articles.id', $record?->cine_cl
+          +ub_id))                                                       
+      153 +                ->orderBy('position'))                        
+      154 +            ->preload()                                       
+      155 +            ->placeholder('Aucun');                           
+      156 +    }                                                         
+      157 +                                                              
+      158      private static function screenings(): Repeater
+      159      {
+      160          return Repeater::make('screenings')
+  ⎿  Updated tests/Feature/Filament/Resources/FilmResourceTest.php +47
+       7  use App\Filament\Resources\Films\Pages\CreateFilm;
+       8  use App\Filament\Resources\Films\Pages\EditFilm;
+       9  use App\Filament\Resources\Films\Pages\ListFilms;
+      10 +use App\Models\Article;                                        
+      11  use App\Models\Category;
+      12  use App\Models\Film;
+      13  use App\Models\Genre;
+     ...
+      196          ->and($other->fresh())->not->toBeNull();
+      197  });
+      198 
+      199 +it('links a film to a ciné-club', function () {               
+      200 +    $cineClub = Article::factory()->create([                  
+      201 +        'category_id' => Category::query()->where('slug', Cate
+          +gory::RENDEZ_VOUS)->value('id'),                              
+      202 +    ]);                                                       
+      203 +                                                              
+      204 +    livewire(CreateFilm::class)                               
+      205 +        ->fillForm(['title' => 'Soulèvements', 'cine_club_id' 
+          +=> $cineClub->id])                                            
+      206 +        ->call('create')                                      
+      207 +        ->assertHasNoFormErrors();                            
+      208 +                                                              
+      209 +    expect(Film::query()->sole()->cineClub->is($cineClub))->to
+          +BeTrue();                                                     
+      210 +});                                                           
+      211 +                                                              
+      212 +it('rejects an article that is not a ciné-club', function () {
+      213 +    $xtra = Article::factory()->create([                      
+      214 +        'category_id' => Category::query()->where('slug', Cate
+          +gory::XTRAS)->value('id'),                                    
+      215 +    ]);                                                       
+      216 +                                                              
+      217 +    livewire(CreateFilm::class)                               
+      218 +        ->fillForm(['title' => 'Soulèvements', 'cine_club_id' 
+          +=> $xtra->id])                                                
+      219 +        ->call('create')                                      
+      220 +        ->assertHasFormErrors(['cine_club_id']);              
+      221 +});                                                           
+      222 +                                                              
+      223 +it('keeps a film’s ciné-club when the article has changed cate
+          +gory', function () {                                          
+      224 +    $article = Article::factory()->create([                   
+      225 +        'category_id' => Category::query()->where('slug', Cate
+          +gory::XTRAS)->value('id'),                                    
+      226 +    ]);                                                       
+      227 +    $film = Film::factory()->create(['cine_club_id' => $articl
+          +e->id]);                                                      
+      228 +                                                              
+     … +19 lines (ctrl+o to expand)
+  ⎿  Updated AGENTS.md +1 -1
+      12    - `Category` : rubrique commune aux films et aux articles (tr
+          ait `HasCategory`, scope `inCategory($slug)`). Trois rubriques
+          d'origine, créées par la migration et retrouvées par leur slug
+          (constantes de `Category`) : `prochains-rendez-vous` (films à m
+          ettre en avant), `rendez-vous` (ciné-clubs), `xtras`. Leur nom
+          se modifie, pas leur slug.
+      13    - Le slug (films, articles, catégories) n'est pas dans les fo
+          rmulaires : le trait `HasSlug` le génère à la création, unique,
+           et il ne change plus ensuite.
+      14    - `Article` : tout le contenu rédactionnel, ciné-clubs et Xtr
+          as compris (il n'y a plus de modèles `CineClub` ni `Xtra`). Ord
+          re d'affichage dans `position`. Pas de brouillon ni de date de
+          publication (`published_at` supprimé le 18/12/2026).
+      15 -  - `Film`, avec ses `Screening` (séance : date-heure, lieu, me
+         -ntion facultative ; sans lien avec un article), saisies dans le
+         - formulaire du film, sans ressource à part.                    
+      15 +  - `Film`, lié au plus à un ciné-club (`cine_club_id`, relatio
+         +n `cineClub()` : un article de la rubrique `rendez-vous`) pour 
+         +toutes ses séances, avec ses `Screening` (séance : date-heure, 
+         +lieu, mention facultative ; sans lien avec un article), saisies
+         + dans le formulaire du film, sans ressource à part.            
+      16    - `Venue`, `Person`, `Genre`, `Partner`. Réalisateurs et acte
+          urs partagent le pivot `film_person` (colonne `role`, enum `Fil
+          mRole`).
+      17    - La semaine de programmation va du mercredi au mardi (`Scree
+          ning::cinemaWeekBounds()`). Fichiers sur le disque `public`, ch
+          aque image de couverture avec son texte alternatif (`cover_alt`
+          ). Champs communs aux contenus : `app/Filament/Forms/ContentFie
+          lds.php`.
+      18  - **Données de départ :** `php artisan db:seed --class=SiteCont
+          entSeeder` (lieux, articles des six ciné-clubs et des Xtras, pa
+          rtenaires repris de la maquette ; relançable sans doublon).
+  ⎿  … +1 file changed
+     blueprints/cinemarche.md
+
+● A film can now be linked to one ciné-club for all its screenings. The film
+  form has an optional Ciné-club list next to the category, with your six:
+  CinéAnimés, CinéSéniors, Midis-docus, Ciné-débats, CinéScolaires and CinéXtra.
+  All 92 tests pass; nothing is committed yet.
+
+  - Database: I ran a new migration that adds an optional cine_club_id column to
+    films. It only adds the column; existing films are unchanged.
+  - Where the list comes from: it shows the articles in the "Nos rendez-vous"
+    category, in their display order. If you add a seventh article there, it
+    appears in the list too.
+  - If a ciné-club changes: deleting its article keeps the film and just clears
+    the link. Moving the article to another category keeps the existing link.
+  - In the code: use $film->cineClub to show the ciné-club on the public site,
+    for example in the weekly grid.
+
+  AGENTS.md and the blueprint are updated. PHPStan still reports only the unused
+  configureRichEditor() in AppServiceProvider.php.
+
+  The film list in the admin doesn't show the ciné-club yet; I can add a column
+  and a filter for it if that would help.
+
+✻ Sautéed for 52s · done 2:47 PM
+
+❯ add the column and filter to the film list                                    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(python3 - <<'E'
+      def sub(p,*rs):…)
+  ⎿  {"tool":"pint","result":"passed"}[2]+  Exit 1                  vendor/
+     bin/phpstan analyse --no-progress --memory-limit=1G > $S/stan 2>&1
+     stan=1
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated app/Filament/Resources/Films/Tables/FilmsTable.php +11
+       4 
+       5  namespace App\Filament\Resources\Films\Tables;
+       6 
+       7 +use App\Models\Category;                                       
+       8  use App\Models\Film;
+       9  use App\Models\Screening;
+      10  use Carbon\CarbonImmutable;
+     ...
+      40                      ->label('Catégorie')
+      41                      ->badge()
+      42                      ->placeholder('—'),
+      43 +                TextColumn::make('cineClub.title')             
+      44 +                    ->label('Ciné-club')                       
+      45 +                    ->badge()                                  
+      46 +                    ->placeholder('—'),                        
+      47                  TextColumn::make('directors.name')
+      48                      ->label('Réalisation')
+      49                      ->badge(),
+     ...
+      69                      ->label('Catégorie')
+      70                      ->relationship('category', 'name')
+      71                      ->preload(),
+      72 +                SelectFilter::make('cineClub')                 
+      73 +                    ->label('Ciné-club')                       
+      74 +                    ->relationship('cineClub', 'title', fn (Bui
+         +lder $query): Builder => $query                                
+      75 +                        ->whereRelation('category', 'slug', Cat
+         +egory::RENDEZ_VOUS)                                            
+      76 +                        ->orderBy('position'))                 
+      77 +                    ->preload(),                               
+      78                  SelectFilter::make('genres')
+      79                      ->label('Genre')
+      80                      ->relationship('genres', 'name')
+  ⎿  Updated tests/Feature/Filament/Resources/FilmResourceTest.php +16
+      260      $undoRepeaterFake();
+      261  })->with(['starts_at', 'venue_id']);
+      262 
+      263 +it('shows and filters films by ciné-club', function () {      
+      264 +    [$cineClub, $otherCineClub] = Article::factory()->count(2)
+          +->create([                                                    
+      265 +        'category_id' => Category::query()->where('slug', Cate
+          +gory::RENDEZ_VOUS)->value('id'),                              
+      266 +    ]);                                                       
+      267 +    $film = Film::factory()->create(['cine_club_id' => $cineCl
+          +ub->id]);                                                     
+      268 +    $otherFilm = Film::factory()->create(['cine_club_id' => $o
+          +therCineClub->id]);                                           
+      269 +    $filmWithoutCineClub = Film::factory()->create();         
+      270 +                                                              
+      271 +    livewire(ListFilms::class)                                
+      272 +        ->loadTable()                                         
+      273 +        ->assertTableColumnStateSet('cineClub.title', $cineClu
+          +b->title, $film)                                              
+      274 +        ->filterTable('cineClub', $cineClub->id)              
+      275 +        ->assertCanSeeTableRecords([$film])                   
+      276 +        ->assertCanNotSeeTableRecords([$otherFilm, $filmWithou
+          +tCineClub]);                                                  
+      277 +});                                                           
+      278 +                                                              
+      279  it('filters films showing in a cinema week, from Wednesday to 
+           Tuesday', function () {
+      280      travelTo('2026-08-01 10:00:00');
+      281 
+
+● The film list now has a Ciné-club column, just after the category, with a dash
+  for films that have none. There is also a Ciné-club filter listing your six
+  ciné-clubs in their display order. All 93 tests pass, including a new one for
+  the column and filter; nothing is committed yet.
+
+  If a ciné-club's article is moved out of "Nos rendez-vous", films linked to it
+  still show it in the column, but it disappears from the filter's choices.
+
+  PHPStan still reports only the unused configureRichEditor() in
+  AppServiceProvider.php.
+
+✻ Churned for 21s · done 2:49 PM
