@@ -158,16 +158,13 @@ it('creates a film with its screenings and category', function () {
     $undoRepeaterFake = Repeater::fake();
     $venue = Venue::factory()->create();
     $category = Category::query()->where('slug', Category::UPCOMING)->sole();
-    $cineClub = Article::factory()->create([
-        'category_id' => Category::query()->where('slug', Category::RENDEZ_VOUS)->value('id'),
-    ]);
 
     livewire(CreateFilm::class)
         ->fillForm([
             'title' => 'Soulèvements',
             'category_id' => $category->id,
             'screenings' => [
-                ['starts_at' => '2026-08-05 14:00:00', 'venue_id' => $venue->id, 'article_id' => $cineClub->id],
+                ['starts_at' => '2026-08-05 14:00:00', 'venue_id' => $venue->id],
                 ['starts_at' => '2026-08-07 20:00:00', 'venue_id' => $venue->id, 'label' => 'Rencontre'],
             ],
         ])
@@ -179,8 +176,8 @@ it('creates a film with its screenings and category', function () {
     $film = Film::query()->inCategory(Category::UPCOMING)->sole();
 
     expect($film->screenings()->count())->toBe(2);
-    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-05 14:00:00', 'article_id' => $cineClub->id]);
-    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-07 20:00:00', 'article_id' => null, 'label' => 'Rencontre']);
+    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-05 14:00:00']);
+    assertDatabaseHas('screenings', ['film_id' => $film->id, 'starts_at' => '2026-08-07 20:00:00', 'label' => 'Rencontre']);
 });
 
 it('updates and removes the film’s screenings without touching other films', function () {
@@ -199,26 +196,50 @@ it('updates and removes the film’s screenings without touching other films', f
         ->and($other->fresh())->not->toBeNull();
 });
 
-it('only offers « Nos rendez-vous » articles for a screening, and keeps one that changed category', function () {
-    $film = Film::factory()->create();
+it('links a film to a ciné-club', function () {
+    $cineClub = Article::factory()->create([
+        'category_id' => Category::query()->where('slug', Category::RENDEZ_VOUS)->value('id'),
+    ]);
+
+    livewire(CreateFilm::class)
+        ->fillForm(['title' => 'Soulèvements', 'cine_club_id' => $cineClub->id])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Film::query()->sole()->cineClub->is($cineClub))->toBeTrue();
+});
+
+it('rejects an article that is not a ciné-club', function () {
     $xtra = Article::factory()->create([
         'category_id' => Category::query()->where('slug', Category::XTRAS)->value('id'),
     ]);
-    $otherXtra = Article::factory()->create(['category_id' => $xtra->category_id]);
-    $screening = Screening::factory()->for($film)->create(['article_id' => $xtra->id]);
+
+    livewire(CreateFilm::class)
+        ->fillForm(['title' => 'Soulèvements', 'cine_club_id' => $xtra->id])
+        ->call('create')
+        ->assertHasFormErrors(['cine_club_id']);
+});
+
+it('keeps a film’s ciné-club when the article has changed category', function () {
+    $article = Article::factory()->create([
+        'category_id' => Category::query()->where('slug', Category::XTRAS)->value('id'),
+    ]);
+    $film = Film::factory()->create(['cine_club_id' => $article->id]);
 
     livewire(EditFilm::class, ['record' => $film->getRouteKey()])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($screening->refresh()->article_id)->toBe($xtra->id);
+    expect($film->refresh()->cine_club_id)->toBe($article->id);
+});
 
-    $path = 'screenings.record-'.Screening::factory()->for($film)->create()->id.'.article_id';
+it('keeps the film when its ciné-club is deleted', function () {
+    $article = Article::factory()->create();
+    $film = Film::factory()->create(['cine_club_id' => $article->id]);
 
-    livewire(EditFilm::class, ['record' => $film->getRouteKey()])
-        ->set('data.'.$path, $otherXtra->id)
-        ->call('save')
-        ->assertHasFormErrors([$path]);
+    $article->delete();
+
+    expect($film->refresh()->cine_club_id)->toBeNull();
 });
 
 it('requires a date and a venue for each screening', function (string $field) {
@@ -238,6 +259,22 @@ it('requires a date and a venue for each screening', function (string $field) {
 
     $undoRepeaterFake();
 })->with(['starts_at', 'venue_id']);
+
+it('shows and filters films by ciné-club', function () {
+    [$cineClub, $otherCineClub] = Article::factory()->count(2)->create([
+        'category_id' => Category::query()->where('slug', Category::RENDEZ_VOUS)->value('id'),
+    ]);
+    $film = Film::factory()->create(['cine_club_id' => $cineClub->id]);
+    $otherFilm = Film::factory()->create(['cine_club_id' => $otherCineClub->id]);
+    $filmWithoutCineClub = Film::factory()->create();
+
+    livewire(ListFilms::class)
+        ->loadTable()
+        ->assertTableColumnStateSet('cineClub.title', $cineClub->title, $film)
+        ->filterTable('cineClub', $cineClub->id)
+        ->assertCanSeeTableRecords([$film])
+        ->assertCanNotSeeTableRecords([$otherFilm, $filmWithoutCineClub]);
+});
 
 it('filters films showing in a cinema week, from Wednesday to Tuesday', function () {
     travelTo('2026-08-01 10:00:00');

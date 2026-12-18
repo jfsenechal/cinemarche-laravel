@@ -49,16 +49,6 @@ final class Screening extends Model
     }
 
     /**
-     * Le rendez-vous (ciné-club) dont la séance fait partie.
-     *
-     * @return BelongsTo<Article, $this>
-     */
-    public function article(): BelongsTo
-    {
-        return $this->belongsTo(Article::class);
-    }
-
-    /**
      * @param  Builder<self>  $query
      */
     #[Scope]

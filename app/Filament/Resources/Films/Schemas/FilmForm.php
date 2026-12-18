@@ -8,7 +8,7 @@ use App\Enums\AgeRating;
 use App\Enums\FilmRole;
 use App\Filament\Forms\ContentFields;
 use App\Models\Category;
-use App\Models\Screening;
+use App\Models\Film;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -21,7 +21,6 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 
 final class FilmForm
 {
@@ -53,6 +52,7 @@ final class FilmForm
                             ->label('Titre en français')
                             ->maxLength(255),
                         ContentFields::category(),
+                        self::cineClub(),
                         ContentFields::excerpt(),
                         ContentFields::description('films'),
                     ]),
@@ -139,6 +139,22 @@ final class FilmForm
             ]);
     }
 
+    /**
+     * Le ciné-club déjà enregistré reste proposé même si son article a changé de catégorie depuis.
+     */
+    private static function cineClub(): Select
+    {
+        return Select::make('cine_club_id')
+            ->label('Ciné-club')
+            ->relationship('cineClub', 'title', fn (Builder $query, ?Film $record): Builder => $query
+                ->where(fn (Builder $query): Builder => $query
+                    ->whereRelation('category', 'slug', Category::RENDEZ_VOUS)
+                    ->orWhere('articles.id', $record?->cine_club_id))
+                ->orderBy('position'))
+            ->preload()
+            ->placeholder('Aucun');
+    }
+
     private static function screenings(): Repeater
     {
         return Repeater::make('screenings')
@@ -147,7 +163,6 @@ final class FilmForm
             ->table([
                 TableColumn::make('Date et heure')->markAsRequired(),
                 TableColumn::make('Lieu')->markAsRequired(),
-                TableColumn::make('Rendez-vous'),
                 TableColumn::make('Mention'),
             ])
             ->schema([
@@ -161,15 +176,6 @@ final class FilmForm
                     ->relationship('venue', 'name')
                     ->preload()
                     ->required(),
-                // L'article déjà enregistré reste proposé même s'il a changé de catégorie depuis.
-                Select::make('article_id')
-                    ->label('Rendez-vous')
-                    ->relationship('article', 'title', fn (Builder $query, ?Model $record): Builder => $query
-                        ->where(fn (Builder $query): Builder => $query
-                            ->whereRelation('category', 'slug', Category::RENDEZ_VOUS)
-                            ->orWhere('articles.id', $record instanceof Screening ? $record->article_id : null)))
-                    ->preload()
-                    ->placeholder('Aucun'),
                 TextInput::make('label')
                     ->label('Mention')
                     ->maxLength(100)

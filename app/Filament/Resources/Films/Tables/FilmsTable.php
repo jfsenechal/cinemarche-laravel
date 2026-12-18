@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Films\Tables;
 
+use App\Models\Category;
 use App\Models\Film;
 use App\Models\Screening;
 use Carbon\CarbonImmutable;
@@ -39,6 +40,10 @@ final class FilmsTable
                     ->label('Catégorie')
                     ->badge()
                     ->placeholder('—'),
+                TextColumn::make('cineClub.title')
+                    ->label('Ciné-club')
+                    ->badge()
+                    ->placeholder('—'),
                 TextColumn::make('directors.name')
                     ->label('Réalisation')
                     ->badge(),
@@ -63,6 +68,12 @@ final class FilmsTable
                 SelectFilter::make('category')
                     ->label('Catégorie')
                     ->relationship('category', 'name')
+                    ->preload(),
+                SelectFilter::make('cineClub')
+                    ->label('Ciné-club')
+                    ->relationship('cineClub', 'title', fn (Builder $query): Builder => $query
+                        ->whereRelation('category', 'slug', Category::RENDEZ_VOUS)
+                        ->orderBy('position'))
                     ->preload(),
                 SelectFilter::make('genres')
                     ->label('Genre')

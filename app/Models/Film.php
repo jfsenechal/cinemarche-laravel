@@ -12,6 +12,7 @@ use Database\Factories\FilmFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -39,6 +40,16 @@ final class Film extends Model
         return $rest === 0
             ? $hours.' h'
             : sprintf('%d h %02d', $hours, $rest);
+    }
+
+    /**
+     * Le ciné-club dont le film fait partie : un article de « Nos rendez-vous ».
+     *
+     * @return BelongsTo<Article, $this>
+     */
+    public function cineClub(): BelongsTo
+    {
+        return $this->belongsTo(Article::class, 'cine_club_id');
     }
 
     /**

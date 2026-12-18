@@ -18,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -34,6 +35,9 @@ final class AppServiceProvider extends ServiceProvider
         $this->translatableComponents();
         $this->configurePasswords();
         $this->configureActions();
+        if (! app()->environment('production') && config('mail.redirect_to')) {
+            Mail::alwaysTo(config('mail.redirect_to'));
+        }
     }
 
     /**

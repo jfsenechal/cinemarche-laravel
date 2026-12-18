@@ -17,7 +17,8 @@ Décision du porteur du projet. **Cette section l'emporte sur le plan d'origine 
   Trois rubriques d'origine : `prochains-rendez-vous`, `rendez-vous`, `xtras`. Leur slug est figé et elles ne
   se suppriment pas, pas plus qu'une catégorie utilisée.
 - `ScreeningResource` et le relation manager disparaissent : les séances se saisissent dans un `Repeater`
-  du formulaire du film. `screenings.cine_club_id` devient `article_id` (articles de « Nos rendez-vous »).
+  du formulaire du film. Depuis le 18/12/2026, c'est le film
+  qui est lié à un ciné-club (`films.cine_club_id`, facultatif, article de « Nos rendez-vous »), plus la séance.
 - Le filtre « semaine du » passe de la liste des séances à celle des films.
 
 ## Décisions de domaine
