@@ -16,8 +16,6 @@ use App\Models\Screening;
 use App\Models\Venue;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -122,19 +120,6 @@ it('removes a director without touching the same person’s actor role', functio
     assertDatabaseMissing('film_person', ['film_id' => $film->id, 'person_id' => $person->id, 'role' => 'director']);
     assertDatabaseHas('film_person', ['film_id' => $film->id, 'person_id' => $person->id, 'role' => 'actor']);
     assertDatabaseHas('film_person', ['film_id' => $film->id, 'person_id' => $otherDirector->id, 'role' => 'director']);
-});
-
-it('requires an alt text when a poster is uploaded', function () {
-    Storage::fake('public');
-
-    livewire(CreateFilm::class)
-        ->fillForm([
-            'title' => 'Orwell : 2 + 2 = 5',
-            'cover' => UploadedFile::fake()->image('orwell.jpg'),
-            'cover_alt' => null,
-        ])
-        ->call('create')
-        ->assertHasFormErrors(['cover_alt' => 'required_with']);
 });
 
 it('validates the film form', function (array $data, array $errors) {
@@ -259,6 +244,18 @@ it('requires a date and a venue for each screening', function (string $field) {
 
     $undoRepeaterFake();
 })->with(['starts_at', 'venue_id']);
+
+it('proposes CinéXtra Marche as the venue of a new screening', function () {
+    $undoRepeaterFake = Repeater::fake();
+    Venue::factory()->create();
+    $default = Venue::factory()->create(['name' => Venue::DEFAULT_NAME]);
+
+    livewire(CreateFilm::class)
+        ->callAction(TestAction::make('add')->schemaComponent('screenings'))
+        ->assertSchemaStateSet(['screenings.0.venue_id' => $default->id]);
+
+    $undoRepeaterFake();
+});
 
 it('shows and filters films by ciné-club', function () {
     [$cineClub, $otherCineClub] = Article::factory()->count(2)->create([

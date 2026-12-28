@@ -9,6 +9,7 @@ use App\Enums\FilmRole;
 use App\Filament\Forms\ContentFields;
 use App\Models\Category;
 use App\Models\Film;
+use App\Models\Venue;
 use App\Services\TmdbService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -243,6 +244,7 @@ final class FilmForm
                     ->label('Lieu')
                     ->relationship('venue', 'name')
                     ->preload()
+                    ->default(fn (): ?int => Venue::defaultId())
                     ->required(),
                 TextInput::make('label')
                     ->label('Mention')

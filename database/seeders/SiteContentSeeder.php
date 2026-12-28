@@ -24,7 +24,7 @@ final class SiteContentSeeder extends Seeder
     public function run(): void
     {
         foreach ([
-            ['name' => 'CinéXtra Marche', 'city' => 'Marche-en-Famenne', 'website_url' => 'https://www.cinextra.be/marche'],
+            ['name' => Venue::DEFAULT_NAME, 'city' => 'Marche-en-Famenne', 'website_url' => 'https://www.cinextra.be/marche'],
             ['name' => 'Tiroir des Saveurs', 'city' => 'Marche-en-Famenne'],
         ] as $venue) {
             Venue::query()->firstOrCreate(['name' => $venue['name']], $venue);

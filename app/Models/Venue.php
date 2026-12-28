@@ -15,6 +15,16 @@ final class Venue extends Model
     use HasFactory;
 
     /**
+     * Lieu proposé par défaut pour une nouvelle séance : la salle de Marche, retrouvée par son nom.
+     */
+    public const string DEFAULT_NAME = 'CinéXtra Marche';
+
+    public static function defaultId(): ?int
+    {
+        return self::query()->where('name', self::DEFAULT_NAME)->value('id');
+    }
+
+    /**
      * @return HasMany<Screening, $this>
      */
     public function screenings(): HasMany
