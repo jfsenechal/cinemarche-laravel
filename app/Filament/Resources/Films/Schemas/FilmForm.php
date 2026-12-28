@@ -9,6 +9,8 @@ use App\Enums\FilmRole;
 use App\Filament\Forms\ContentFields;
 use App\Models\Category;
 use App\Models\Film;
+use App\Services\TmdbService;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -17,9 +19,16 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 final class FilmForm
 {
@@ -43,6 +52,8 @@ final class FilmForm
             ->columns(2)
             ->components([
                 Section::make('Film')
+                    ->key('film')
+                    ->afterHeader([self::importFromTmdb()])
                     ->columnSpanFull()
                     ->columns(2)
                     ->schema([
@@ -126,6 +137,74 @@ final class FilmForm
                         ContentFields::gallery('photos', 'Photos', 'films/photos'),
                     ]),
             ]);
+    }
+
+    /**
+     * Pré-remplit le formulaire à partir de la fiche du film sur The Movie Database. Rien n'est
+     * enregistré avant « Créer » ou « Enregistrer » : la fiche reste à relire.
+     */
+    private static function importFromTmdb(): Action
+    {
+        return Action::make('importFromTmdb')
+            ->label('Rechercher sur TMDB')
+            ->icon(Heroicon::MagnifyingGlass)
+            ->link()
+            ->visible(fn (TmdbService $tmdb): bool => $tmdb->isConfigured())
+            ->modalHeading('Pré-remplir depuis The Movie Database')
+            ->modalDescription('Les titres, le synopsis, la fiche technique, l’affiche et les photos du film choisi remplacent ceux du formulaire. Rien n’est enregistré avant que vous validiez la fiche.')
+            ->modalSubmitActionLabel('Remplir le formulaire')
+            ->schema([
+                Select::make('tmdb_id')
+                    ->label('Film')
+                    ->placeholder('Tapez le titre du film')
+                    ->searchable()
+                    ->required()
+                    ->getSearchResultsUsing(fn (TmdbService $tmdb, ?string $search): array => rescue(
+                        fn (): array => $tmdb->search((string) $search),
+                        [],
+                    ))
+                    ->getOptionLabelUsing(fn (TmdbService $tmdb, mixed $value): ?string => rescue(
+                        fn (): ?string => $tmdb->label((int) $value),
+                        null,
+                    )),
+            ])
+            ->action(function (array $data, Set $schemaSet, TmdbService $tmdb, Action $action): void {
+                try {
+                    $film = $tmdb->filmFormData((int) $data['tmdb_id']);
+                } catch (ConnectionException|RequestException) {
+                    Notification::make()
+                        ->danger()
+                        ->title('The Movie Database ne répond pas')
+                        ->body('Réessayez dans un moment, ou remplissez la fiche à la main.')
+                        ->send();
+
+                    $action->halt();
+
+                    return;
+                }
+
+                foreach (Arr::except($film, ['cover', 'photos']) as $field => $value) {
+                    $schemaSet($field, $value);
+                }
+
+                if ($film['cover'] !== null) {
+                    $schemaSet('cover', [(string) Str::uuid() => $film['cover']]);
+                    $schemaSet('cover_alt', null);
+                }
+
+                $schemaSet('photos', collect($film['photos'])
+                    ->mapWithKeys(fn (string $photo): array => [(string) Str::uuid() => [
+                        'file' => [(string) Str::uuid() => $photo],
+                        'description' => null,
+                    ]])
+                    ->all());
+
+                Notification::make()
+                    ->success()
+                    ->title('Formulaire pré-rempli')
+                    ->body('Relisez la fiche, écrivez le texte alternatif de l’affiche et la description de chaque photo, puis enregistrez.')
+                    ->send();
+            });
     }
 
     /**
