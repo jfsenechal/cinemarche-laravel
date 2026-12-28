@@ -62,6 +62,12 @@ final class AdminPanelProvider extends PanelProvider
             ->widgets([
 
             ])
+            ->navigationGroups([
+                'Programmation',
+                'Site',
+                'Lettre d’info',
+                'Paramètres',
+            ])
             ->navigationItems([
                 NavigationItem::make('Voir le site')
                     ->url(fn (): string => route('home'), shouldOpenInNewTab: true)
