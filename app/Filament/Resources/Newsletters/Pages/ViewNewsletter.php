@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Newsletters\Pages;
 
 use App\Enums\NewsletterStatus;
+use App\Filament\Actions\BackToListAction;
 use App\Filament\Resources\Newsletters\Actions\PreviewNewsletterAction;
 use App\Filament\Resources\Newsletters\Actions\SendNewsletterAction;
 use App\Filament\Resources\Newsletters\NewsletterResource;
@@ -21,6 +22,7 @@ final class ViewNewsletter extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            BackToListAction::make(NewsletterResource::class),
             SendNewsletterAction::make(),
             PreviewNewsletterAction::make(),
             EditAction::make(),

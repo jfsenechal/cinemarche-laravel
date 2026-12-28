@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Films\Pages;
 
+use App\Filament\Actions\BackToListAction;
 use App\Filament\Resources\Films\FilmResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -16,6 +17,7 @@ final class ViewFilm extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            BackToListAction::make(FilmResource::class),
             EditAction::make(),
             DeleteAction::make(),
         ];
