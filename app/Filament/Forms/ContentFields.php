@@ -108,7 +108,7 @@ final class ContentFields
     {
         return TextInput::make('cover_alt')
             ->label('Texte alternatif de l’image')
-            ->requiredWith('cover')
+           // ->requiredWith('cover')
             ->maxLength(255)
             ->helperText('Décrivez l’image pour les personnes qui ne la voient pas.');
     }
