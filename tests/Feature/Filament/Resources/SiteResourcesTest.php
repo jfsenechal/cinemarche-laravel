@@ -163,6 +163,21 @@ it('keeps the cover an article already has when seeding again', function () {
         ->cover_alt->toBe('Photo choisie');
 });
 
+it('restores a missing seeded cover file when seeding again', function () {
+    Storage::fake('public');
+    $this->seed(SiteContentSeeder::class);
+    $article = Article::query()->where('slug', 'cineanimes')->sole();
+    $article->update(['cover_alt' => 'Texte revu']);
+    Storage::disk('public')->delete($article->cover);
+
+    $this->seed(SiteContentSeeder::class);
+
+    Storage::disk('public')->assertExists('articles/couvertures/cineanimes.jpg');
+    expect($article->fresh())
+        ->cover->toBe('articles/couvertures/cineanimes.jpg')
+        ->cover_alt->toBe('Texte revu');
+});
+
 it('creates a venue', function () {
     livewire(ManageVenues::class)
         ->loadTable()

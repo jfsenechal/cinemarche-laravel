@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
  * Contenus réels repris de la maquette (data/cinedesign/index.html) : lieux, articles
  * (ciné-clubs et Xtras) et partenaires. Relançable sans doublon (clé : nom, titre ou slug).
  * Les photos des articles (provisoires, dans images/) ne sont posées que sur un article
- * qui n'a pas encore d'image de couverture.
+ * qui n'a pas encore d'image de couverture ; une photo provisoire déjà posée dont le
+ * fichier a disparu du disque est recopiée.
  */
 final class SiteContentSeeder extends Seeder
 {
@@ -90,12 +91,24 @@ final class SiteContentSeeder extends Seeder
     private function attachCover(Article $article, string $coverAlt): void
     {
         $photo = __DIR__.'/images/'.$article->slug.'.jpg';
+        $path = 'articles/couvertures/'.$article->slug.'.jpg';
 
-        if (filled($article->cover) || ! is_file($photo)) {
+        if (! is_file($photo)) {
             return;
         }
 
-        $path = 'articles/couvertures/'.$article->slug.'.jpg';
+        if ($article->cover === $path) {
+            if (Storage::disk('public')->missing($path)) {
+                Storage::disk('public')->put($path, (string) file_get_contents($photo));
+            }
+
+            return;
+        }
+
+        if (filled($article->cover)) {
+            return;
+        }
+
         Storage::disk('public')->put($path, (string) file_get_contents($photo));
 
         $article->update(['cover' => $path, 'cover_alt' => $coverAlt]);
