@@ -20,13 +20,13 @@ afterEach(function () {
     ($this->undoRepeaterFake)();
 });
 
-it('asks for a description of every photo and document before saving', function (string $page, string $model, string $field, string $file) {
+it('saves a photo or document without a description', function (string $page, string $model, string $field, string $file) {
     Storage::disk('public')->put($file, 'contenu');
     $record = $model::factory()->create([$field => [['file' => $file, 'description' => null]]]);
 
     livewire($page, ['record' => $record->getRouteKey()])
         ->call('save')
-        ->assertHasFormErrors(["{$field}.0.description" => 'required']);
+        ->assertHasNoFormErrors();
 
     livewire($page, ['record' => $record->getRouteKey()])
         ->fillForm(["{$field}.0.description" => 'La salle pendant la rencontre'])

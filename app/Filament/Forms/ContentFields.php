@@ -66,8 +66,8 @@ final class ContentFields
     }
 
     /**
-     * Photos (et, si $withDocuments, documents PDF) jointes à un contenu, chacune avec sa
-     * description : le texte alternatif d'une photo, le titre du lien d'un document.
+     * Photos (et, si $withDocuments, documents PDF) jointes à un contenu, chacune avec une
+     * description facultative : le texte alternatif d'une photo, le titre du lien d'un document.
      * Enregistrées en JSON : une liste de {file, description}.
      */
     public static function gallery(string $name, string $label, string $directory, bool $withDocuments = false): Repeater
@@ -89,7 +89,6 @@ final class ContentFields
                 $file,
                 TextInput::make('description')
                     ->label('Description')
-                    ->required()
                     ->maxLength(255)
                     ->helperText($withDocuments
                         ? 'Une photo : ce qu’elle montre, pour les personnes qui ne la voient pas. Un document : son titre, écrit sur le lien de téléchargement.'
