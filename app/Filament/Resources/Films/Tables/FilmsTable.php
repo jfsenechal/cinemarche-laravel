@@ -39,25 +39,31 @@ final class FilmsTable
                 TextColumn::make('category.name')
                     ->label('Catégorie')
                     ->badge()
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(),
                 TextColumn::make('cineClub.title')
                     ->label('Ciné-club')
                     ->badge()
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(),
                 TextColumn::make('directors.name')
                     ->label('Réalisation')
-                    ->badge(),
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('duration_minutes')
                     ->label('Durée')
                     ->formatStateUsing(fn (?int $state): ?string => Film::formatDuration($state))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('production_year')
                     ->label('Année')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('screenings_count')
                     ->label('Séances')
                     ->counts('screenings')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('updated_at')
                     ->label('Modifié le')
                     ->dateTime('d/m/Y H:i')
@@ -88,7 +94,7 @@ final class FilmsTable
                         fn (Builder $query): Builder => $query->where('starts_at', '>=', now()->startOfDay()),
                     )),
                 Filter::make('week')
-                    ->schema([
+                    ->form([
                         DatePicker::make('day')
                             ->label('À l’affiche la semaine (mercredi au mardi) du'),
                     ])
