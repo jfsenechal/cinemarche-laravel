@@ -12,10 +12,13 @@ final class ListFilms extends ListRecords
 {
     protected static string $resource = FilmResource::class;
 
+    protected static ?string $title = 'Liste des films';
+
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+            ->label('Ajouter un film'),
         ];
     }
 }

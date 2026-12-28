@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\AgeRating;
 use App\Enums\FilmRole;
 use App\Models\Concerns\HasCategory;
+use App\Models\Concerns\HasCover;
 use App\Models\Concerns\HasSlug;
 use Database\Factories\FilmFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class Film extends Model
 {
     /** @use HasFactory<FilmFactory> */
-    use HasCategory, HasFactory, HasSlug;
+    use HasCategory, HasCover, HasFactory, HasSlug;
 
     /**
      * 90 → « 1 h 30 », 120 → « 2 h », 45 → « 45 min ».
@@ -61,6 +62,16 @@ final class Film extends Model
     }
 
     /**
+     * Les séances d'aujourd'hui et des jours à venir.
+     *
+     * @return HasMany<Screening, $this>
+     */
+    public function upcomingScreenings(): HasMany
+    {
+        return $this->screenings()->upcoming();
+    }
+
+    /**
      * @return BelongsToMany<Genre, $this>
      */
     public function genres(): BelongsToMany
@@ -82,6 +93,16 @@ final class Film extends Model
     public function actors(): BelongsToMany
     {
         return $this->people(FilmRole::Actor);
+    }
+
+    /**
+     * Le titre sous lequel le public connaît le film : le titre français s'il y en a un.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function displayTitle(): Attribute
+    {
+        return Attribute::get(fn (): string => filled($this->french_title) ? $this->french_title : $this->title);
     }
 
     /**

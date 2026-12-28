@@ -1,0 +1,35 @@
+@props([
+    'title' => 'Cinémarche asbl — La salle de ciné culturelle à Marche, au CinéXtra',
+    'description' => null,
+    'skipTo' => null,
+])
+
+<!doctype html>
+<html lang="fr" class="antialiased">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{{ $title }}</title>
+        <meta name="description" content="{{ $description ?? 'Films art et essai, ciné-clubs et événements à Marche-en-Famenne. Programmation de la semaine au CinéXtra et au Tiroir des Saveurs.' }}" />
+        <link rel="icon" href="{{ asset('images/logo-cinemarche-400.png') }}" />
+
+        <link rel="preload" href="{{ Vite::asset('resources/fonts/inter-variable-latin.woff2') }}" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="{{ Vite::asset('resources/fonts/oswald-variable-latin.woff2') }}" as="font" type="font/woff2" crossorigin />
+
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+
+    <body class="isolate bg-white font-sans text-zinc-800">
+        @if ($skipTo)
+            <a href="{{ $skipTo['href'] }}" class="sr-only rounded-lg bg-brand-600 px-4 py-2 text-base font-medium text-white focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50">{{ $skipTo['label'] }}</a>
+        @endif
+
+        <x-site-header />
+
+        <main>
+            {{ $slot }}
+        </main>
+
+        <x-site-footer />
+    </body>
+</html>

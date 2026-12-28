@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasCategory;
+use App\Models\Concerns\HasCover;
 use App\Models\Concerns\HasSlug;
 use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */
-    use HasCategory, HasFactory, HasSlug;
+    use HasCategory, HasCover, HasFactory, HasSlug;
+
+    /**
+     * Les films d'un ciné-club (article de « Nos rendez-vous »).
+     *
+     * @return HasMany<Film, $this>
+     */
+    public function films(): HasMany
+    {
+        return $this->hasMany(Film::class, 'cine_club_id');
+    }
 
     protected function casts(): array
     {

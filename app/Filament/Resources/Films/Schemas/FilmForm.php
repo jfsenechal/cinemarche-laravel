@@ -10,7 +10,6 @@ use App\Filament\Forms\ContentFields;
 use App\Models\Category;
 use App\Models\Film;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
@@ -124,17 +123,7 @@ final class FilmForm
                     ->schema([
                         ContentFields::cover('films/affiches', 'Affiche'),
                         ContentFields::coverAlt(),
-                        FileUpload::make('photos')
-                            ->label('Photos')
-                            ->image()
-                            ->multiple()
-                            ->reorderable()
-                            ->appendFiles()
-                            ->disk('public')
-                            ->directory('films/photos')
-                            ->maxFiles(20)
-                            ->maxSize(5120)
-                            ->columnSpanFull(),
+                        ContentFields::gallery('photos', 'Photos', 'films/photos'),
                     ]),
             ]);
     }

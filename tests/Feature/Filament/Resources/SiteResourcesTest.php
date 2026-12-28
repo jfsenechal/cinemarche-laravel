@@ -37,6 +37,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertModelMissing;
@@ -134,12 +135,32 @@ it('creates categories with the same name under distinct slugs', function () {
 });
 
 it('seeds the site content once', function () {
+    Storage::fake('public');
+
     $this->seed(SiteContentSeeder::class);
     $this->seed(SiteContentSeeder::class);
 
     expect(Article::query()->inCategory(Category::RENDEZ_VOUS)->orderBy('position')->pluck('title')->all())
         ->toBe(['CinéAnimés', 'CinéSéniors', 'Midis-docus', 'Ciné-débats', 'CinéScolaires', 'CinéXtra'])
         ->and(Article::query()->inCategory(Category::XTRAS)->count())->toBe(2);
+
+    Article::query()->each(function (Article $article): void {
+        expect($article->cover_alt)->not->toBeEmpty();
+        Storage::disk('public')->assertExists($article->cover);
+    });
+});
+
+it('keeps the cover an article already has when seeding again', function () {
+    Storage::fake('public');
+    $this->seed(SiteContentSeeder::class);
+    $article = Article::query()->where('slug', 'cineanimes')->sole();
+    $article->update(['cover' => 'articles/couvertures/photo-choisie.jpg', 'cover_alt' => 'Photo choisie']);
+
+    $this->seed(SiteContentSeeder::class);
+
+    expect($article->fresh())
+        ->cover->toBe('articles/couvertures/photo-choisie.jpg')
+        ->cover_alt->toBe('Photo choisie');
 });
 
 it('creates a venue', function () {

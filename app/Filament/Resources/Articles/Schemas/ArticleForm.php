@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Articles\Schemas;
 
 use App\Filament\Forms\ContentFields;
-use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -31,19 +30,7 @@ final class ArticleForm
                     ->schema([
                         ContentFields::cover('articles/couvertures'),
                         ContentFields::coverAlt(),
-                        FileUpload::make('medias')
-                            ->label('Médias')
-                            ->helperText('Photos ou documents PDF joints à l’article.')
-                            ->multiple()
-                            ->reorderable()
-                            ->appendFiles()
-                            ->downloadable()
-                            ->disk('public')
-                            ->directory('articles/medias')
-                            ->acceptedFileTypes(['image/*', 'application/pdf'])
-                            ->maxSize(10240)
-                            ->maxFiles(20)
-                            ->columnSpanFull(),
+                        ContentFields::gallery('medias', 'Photos et documents', 'articles/medias', withDocuments: true),
                     ]),
             ]);
     }
