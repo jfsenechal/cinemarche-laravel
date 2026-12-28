@@ -11,7 +11,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{{ $title }}</title>
         <meta name="description" content="{{ $description ?? 'Films art et essai, ciné-clubs et événements à Marche-en-Famenne. Programmation de la semaine au CinéXtra et au Tiroir des Saveurs.' }}" />
-        <link rel="icon" href="{{ asset('images/logo-cinemarche-400.png') }}" />
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48" />
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}" />
 
         <link rel="preload" href="{{ Vite::asset('resources/fonts/inter-variable-latin.woff2') }}" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="{{ Vite::asset('resources/fonts/oswald-variable-latin.woff2') }}" as="font" type="font/woff2" crossorigin />

@@ -47,6 +47,7 @@ final class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/logo-cinemarche-400.png'))
             ->darkModeBrandLogo(asset('images/logo-cinemarche-blue.png'))
             ->brandLogoHeight('2.5rem')
+            ->favicon(asset('favicon.svg'))
             ->sidebarCollapsibleOnDesktop()
 //            ->topNavigation()
             ->colors([
