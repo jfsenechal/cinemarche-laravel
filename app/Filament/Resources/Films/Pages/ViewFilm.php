@@ -9,10 +9,16 @@ use App\Filament\Resources\Films\FilmResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Contracts\Support\Htmlable;
 
 final class ViewFilm extends ViewRecord
 {
     protected static string $resource = FilmResource::class;
+
+    public function getTitle(): string|Htmlable
+    {
+        return $this->record->title;
+    }
 
     protected function getHeaderActions(): array
     {
