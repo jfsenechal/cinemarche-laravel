@@ -29,7 +29,7 @@ final class CategoryResource extends Resource
 
     protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Site';
+    protected static string|UnitEnum|null $navigationGroup = 'Paramètres';
 
     protected static ?int $navigationSort = 2;
 

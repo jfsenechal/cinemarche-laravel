@@ -29,7 +29,7 @@ final class VenueResource extends Resource
 
     protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Programmation';
+    protected static string|UnitEnum|null $navigationGroup = 'Paramètres';
 
     protected static ?int $navigationSort = 4;
 

@@ -10,6 +10,7 @@ use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -102,6 +103,22 @@ it('can create a user', function () {
         'name' => $user->name,
         'email' => $user->email,
     ]);
+});
+
+it('generates a password that passes the password rules', function () {
+    $user = User::factory()->make();
+
+    $component = livewire(CreateUser::class)
+        ->fillForm(['name' => $user->name, 'email' => $user->email])
+        ->callAction(TestAction::make('generatePassword')->schemaComponent('password'));
+
+    $password = $component->get('data.password');
+
+    expect($password)->toBeString()->toHaveLength(20);
+
+    $component->call('create')->assertHasNoFormErrors();
+
+    expect(Hash::check($password, User::query()->where('email', $user->email)->value('password')))->toBeTrue();
 });
 
 it('can update a user', function () {

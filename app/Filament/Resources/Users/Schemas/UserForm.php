@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Filament\Resources\Users\Pages\CreateUser;
+use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 final class UserForm
@@ -31,6 +35,13 @@ final class UserForm
                     ->revealable(filament()->arePasswordsRevealable())
                     ->rule(Password::default())
                     ->autocomplete('new-password')
+                    ->suffixAction(
+                        Action::make('generatePassword')
+                            ->label('Générer un mot de passe')
+                            ->tooltip('Générer un mot de passe')
+                            ->icon(Heroicon::OutlinedKey)
+                            ->action(fn (Set $set): mixed => $set('password', Str::password(20))),
+                    )
                     ->dehydrated(fn ($state): bool => filled($state))
                     ->dehydrateStateUsing(fn ($state): string => Hash::make($state)),
             ]);
