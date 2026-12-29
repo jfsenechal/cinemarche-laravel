@@ -59,3 +59,15 @@ it('exports the contacts as a spreadsheet', function () {
         ->callAction('export')
         ->assertFileDownloaded('lettre-d-info-'.now()->format('Y-m-d').'.xlsx');
 });
+
+it('shows a contact with its status', function () {
+    $contact = Contact::factory()->unsubscribed()->create();
+
+    livewire(ManageContacts::class)
+        ->loadTable()
+        ->mountAction(TestAction::make('view')->table($contact))
+        ->assertSchemaStateSet([
+            'email' => $contact->email,
+            'status' => ContactStatus::Unsubscribed,
+        ], 'mountedActionSchema0');
+});
