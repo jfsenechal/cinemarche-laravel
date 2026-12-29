@@ -43,7 +43,7 @@ it('strips unsafe markup from the letter body', function () {
 it('adds the programme of the chosen week below the text, day by day', function () {
     travelTo(CarbonImmutable::parse('2026-12-28 10:00'));
     $venue = Venue::factory()->create(['name' => 'CinéXtra']);
-    $film = Film::factory()->create(['title' => 'The Brutalist', 'french_title' => 'Le Brutaliste', 'cover' => 'films/brutalist.jpg']);
+    $film = Film::factory()->create(['title' => 'The Brutalist', 'french_title' => 'Le Brutaliste', 'cover' => 'films/brutalist.jpg', 'cover_alt' => 'Un homme devant un bâtiment de béton', 'production_year' => 2024, 'duration_minutes' => 215]);
     $other = Film::factory()->create(['title' => 'Flow']);
     Screening::factory()->for($film)->for($venue)->create(['starts_at' => '2026-12-30 20:00']);
     Screening::factory()->for($film)->for($venue)->create(['starts_at' => '2027-01-02 17:30']);
@@ -59,9 +59,12 @@ it('adds the programme of the chosen week below the text, day by day', function 
         'Samedi 2 janvier', '17h30', 'Le Brutaliste',
         'Lundi 4 janvier', '12h15', 'Flow', 'Midi-doc · Tiroir des Saveurs',
         'Sauf mention contraire, les séances ont lieu au CinéXtra.',
+        'Les films de la semaine',
+        'Un homme devant un bâtiment de béton', 'Le Brutaliste', 'The Brutalist', "2024 · 3\u{00A0}h\u{00A0}35",
+        'Flow',
     ]);
     $mail->assertSeeInHtml(route('films.show', $film), false);
-    $mail->assertSeeInHtml('<img src="'.$film->cover_url.'" alt=""', false);
+    $mail->assertSeeInHtml($film->cover_url, false);
     $mail->assertDontSeeInHtml('Jeudi 31 décembre');
     expect(mb_substr_count($mail->render(), '20h00'))->toBe(1);
 });

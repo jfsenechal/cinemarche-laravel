@@ -63,7 +63,7 @@ final class CinemaWeekService
 
         $screenings = Screening::query()
             ->inCinemaWeek($day)
-            ->with(['film.cineClub', 'venue'])
+            ->with(['film.cineClub', 'film.directors', 'venue'])
             ->orderBy('starts_at')
             ->get();
 

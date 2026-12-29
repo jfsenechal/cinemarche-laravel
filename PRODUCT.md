@@ -1,9 +1,5 @@
 # Product
 
-## Register
-
-brand
-
 ## Users
 
 **Le public local de Marche-en-Famenne et de la Famenne-Ardenne**, qui consulte le site depuis chez lui, souvent le matin ou en début de soirée, pour décider s'il sort ce soir ou dans la semaine. Trois profils se superposent :

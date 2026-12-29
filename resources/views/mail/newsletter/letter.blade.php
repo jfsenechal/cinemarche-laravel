@@ -17,6 +17,11 @@
         .lettre-texte hr { border: 0; border-top: 1px solid #e4e4e7; margin: 24px 0; }
         .lettre-texte table { border-collapse: collapse; width: 100%; margin: 0 0 16px; }
         .lettre-texte td, .lettre-texte th { border: 1px solid #e4e4e7; padding: 8px; text-align: left; vertical-align: top; }
+        /* Programme : sur un téléphone, l'affiche passe au-dessus du texte du film */
+        @media (max-width: 480px) {
+            .programme-affiche, .programme-film { display: block !important; width: 100% !important; }
+            .programme-affiche { padding-right: 0 !important; }
+        }
     </style>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f4f4f5;">
