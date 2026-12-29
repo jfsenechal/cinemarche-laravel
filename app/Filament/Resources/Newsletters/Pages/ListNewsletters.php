@@ -12,10 +12,13 @@ final class ListNewsletters extends ListRecords
 {
     protected static string $resource = NewsletterResource::class;
 
+    protected static ?string $title = 'Lettres d\'informations';
+
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+            ->label('Nouvelle lettre'),
         ];
     }
 }

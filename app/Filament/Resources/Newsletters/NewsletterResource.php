@@ -35,8 +35,6 @@ final class NewsletterResource extends Resource
 
     protected static ?string $navigationLabel = 'Envois';
 
-    protected static bool $hasTitleCaseModelLabel = false;
-
     protected static string|UnitEnum|null $navigationGroup = 'Lettre d’info';
 
     protected static ?int $navigationSort = 1;
