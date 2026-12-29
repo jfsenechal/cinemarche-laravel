@@ -1,10 +1,11 @@
 @props(['article', 'kicker', 'backHref', 'backLabel'])
 
 {{-- En-tête d'une page d'article (ciné-club, Xtra) : retour vers sa section de l'accueil, titre, chapeau, photo --}}
-<div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+<div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
     <a href="{{ $backHref }}" class="text-base font-medium text-brand-800 hover:text-brand-900">
         <span aria-hidden="true">←</span> {{ $backLabel }}
     </a>
+    <x-admin-edit-link :href="\App\Filament\Resources\Articles\ArticleResource::getUrl('edit', ['record' => $article])" />
 </div>
 
 <div class="mx-auto mt-8 grid max-w-7xl gap-x-12 gap-y-10 px-4 pb-16 sm:px-6 sm:pb-24 lg:grid-cols-12 lg:items-center lg:px-8">

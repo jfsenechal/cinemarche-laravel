@@ -246,3 +246,33 @@ it('offers deletion on the view page, not on the edit page', function (string $e
     'films' => [EditFilm::class, ViewFilm::class, Film::class],
     'utilisateurs' => [EditUser::class, ViewUser::class, User::class],
 ]);
+
+it('links a film to its public page from its view page only', function () {
+    $film = Film::factory()->create();
+
+    livewire(EditFilm::class, ['record' => $film->getRouteKey()])
+        ->assertActionDoesNotExist('viewOnSite');
+
+    livewire(ViewFilm::class, ['record' => $film->getRouteKey()])
+        ->assertActionVisible('viewOnSite')
+        ->assertActionHasUrl('viewOnSite', route('films.show', $film))
+        ->assertActionShouldOpenUrlInNewTab('viewOnSite');
+});
+
+it('links an article to its public page only when it has one', function (?string $categorySlug, ?string $routeName) {
+    $article = Article::factory()->create([
+        'category_id' => Category::query()->where('slug', $categorySlug)->value('id'),
+    ]);
+
+    $page = livewire(ViewArticle::class, ['record' => $article->getRouteKey()]);
+
+    if ($routeName === null) {
+        $page->assertActionHidden('viewOnSite');
+    } else {
+        $page->assertActionHasUrl('viewOnSite', route($routeName, $article->slug));
+    }
+})->with([
+    'ciné-club' => [Category::RENDEZ_VOUS, 'cine-clubs.show'],
+    'Xtra' => [Category::XTRAS, 'xtras.show'],
+    'sans rubrique' => [null, null],
+]);

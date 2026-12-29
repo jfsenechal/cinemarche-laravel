@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Filament\Resources\Articles\ArticleResource;
 use App\Models\Article;
 use App\Models\Category;
 
@@ -47,4 +48,15 @@ it('is linked from the home page', function () {
         ->assertOk()
         ->assertSee('href="'.route('xtras.show', $xtra->slug).'"', false)
         ->assertSeeText('Tout savoir sur Quadrature du Cercle');
+});
+
+it('links to the admin page of the article only for signed-in users', function () {
+    $xtra = xtra();
+    $adminUrl = ArticleResource::getUrl('edit', ['record' => $xtra]);
+
+    get(route('xtras.show', $xtra->slug))->assertSee($adminUrl, false);
+
+    auth()->logout();
+
+    get(route('xtras.show', $xtra->slug))->assertDontSee($adminUrl, false);
 });

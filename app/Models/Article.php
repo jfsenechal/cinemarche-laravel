@@ -32,6 +32,23 @@ final class Article extends Model
         return $this->hasMany(Film::class, 'cine_club_id');
     }
 
+    /**
+     * Adresse de l'article sur le site public, ou null s'il n'y a pas de page : seuls les
+     * ciné-clubs, les Xtras et la page de contact en ont une.
+     */
+    public function publicUrl(): ?string
+    {
+        if ($this->slug === self::CONTACT) {
+            return route('contact');
+        }
+
+        return match ($this->category?->slug) {
+            Category::RENDEZ_VOUS => route('cine-clubs.show', $this->slug),
+            Category::XTRAS => route('xtras.show', $this->slug),
+            default => null,
+        };
+    }
+
     protected function casts(): array
     {
         return [

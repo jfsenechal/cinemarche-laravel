@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\AgeRating;
 use App\Enums\FilmRole;
+use App\Filament\Resources\Films\FilmResource;
 use App\Models\Film;
 use App\Models\Person;
 use App\Models\Screening;
@@ -97,4 +98,15 @@ it('describes each photo of the film for screen readers', function () {
     get(route('films.show', $film))
         ->assertOk()
         ->assertSee('alt="László Tóth devant le chantier de l’institut"', false);
+});
+
+it('links to the admin page of the film only for signed-in users', function () {
+    $film = Film::factory()->create();
+    $adminUrl = FilmResource::getUrl('edit', ['record' => $film]);
+
+    get(route('films.show', $film))->assertSee($adminUrl, false);
+
+    auth()->logout();
+
+    get(route('films.show', $film))->assertDontSee($adminUrl, false);
 });
