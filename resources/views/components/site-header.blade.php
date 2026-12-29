@@ -44,9 +44,9 @@
         ],
         [
             'label' => 'Contact',
-            'href' => $home.'#contact',
+            'href' => route('contact'),
             'id' => 'contact',
-            'tip' => 'info@cinemarche.be — 084/32.73.72',
+            'tip' => null,
             'description' => 'info@cinemarche.be',
             'alignEnd' => true,
         ],

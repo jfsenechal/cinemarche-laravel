@@ -52,6 +52,11 @@ final class SiteContentSeeder extends Seeder
             ],
         ]);
 
+        Article::query()->firstOrCreate(['slug' => Article::CONTACT], [
+            'title' => 'Contact',
+            'description' => '<p><strong>Cinémarche asbl</strong><br>Siège social<br>Chaussée de l’Ourthe 74<br>6900 Marche-en-Famenne<br><a href="mailto:info@cinemarche.be">info@cinemarche.be</a></p>',
+        ]);
+
         foreach ([
             ['name' => 'CinéXtra Marche', 'url' => 'https://www.cinextra.be/marche'],
             ['name' => 'Maison de la Culture Famenne-Ardenne', 'url' => 'https://www.mcfa.be/'],

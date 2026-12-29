@@ -51,22 +51,13 @@
 
                 <div>
                     <h2 class="text-base font-medium text-zinc-900">Contact</h2>
-                    <dl class="mt-4 grid gap-y-6">
-                        <div>
-                            <dt class="text-base font-medium text-zinc-900">Cinémarche asbl</dt>
-                            <dd class="mt-1 text-base text-zinc-600">
-                                Avec la MCFA et le Tiroir des Saveurs<br />
-                                Chaussée de l'Ourthe 74, 6900 Marche-en-Famenne<br />
-                                <a href="tel:+3284327372" class="hover:text-brand-700">084/32.73.72</a> ·
-                                <a href="tel:+3284327389" class="hover:text-brand-700">084/32.73.89</a><br />
-                                <a href="mailto:info@cinemarche.be" class="font-medium text-brand-800 hover:text-brand-900">info@cinemarche.be</a>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-base font-medium text-zinc-900">CinéXtra Marche</dt>
-                            <dd class="mt-1 text-base text-zinc-600">Place de l'Étang, 6900 Marche-en-Famenne</dd>
-                        </div>
-                    </dl>
+                    <address class="mt-4 text-base text-zinc-600 not-italic">
+                        <span class="font-medium text-zinc-900">Cinémarche asbl</span><br />
+                        Siège social<br />
+                        Chaussée de l'Ourthe 74<br />
+                        6900 Marche-en-Famenne<br />
+                        <a href="mailto:info@cinemarche.be" class="font-medium text-brand-800 hover:text-brand-900">info@cinemarche.be</a>
+                    </address>
                 </div>
             </div>
         </div>

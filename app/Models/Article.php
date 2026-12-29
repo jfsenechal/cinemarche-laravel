@@ -18,6 +18,11 @@ final class Article extends Model
     use HasCategory, HasCover, HasFactory, HasSlug;
 
     /**
+     * Slug de l'article affiché sur la page de contact (/contact), à créer avec le titre « Contact ».
+     */
+    public const string CONTACT = 'contact';
+
+    /**
      * Les films d'un ciné-club (article de « Nos rendez-vous »).
      *
      * @return HasMany<Film, $this>

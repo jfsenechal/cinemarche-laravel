@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\CineClubController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FilmController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsletterController;
@@ -30,6 +31,7 @@ Route::get('/films/{film:slug}', [FilmController::class, 'show'])->name('films.s
 Route::get('/rendez-vous/{cineClub}', [CineClubController::class, 'show'])->name('cine-clubs.show');
 Route::get('/xtras/{xtra}', [XtraController::class, 'show'])->name('xtras.show');
 Route::get('/archive', ArchiveController::class)->name('archive');
+Route::get('/contact', ContactController::class)->name('contact');
 
 /*
  * Lettre d'info. Les liens envoyés par e-mail sont signés : le contrôleur vérifie la signature et
