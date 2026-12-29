@@ -20,6 +20,11 @@
                     @foreach ($day['screenings'] as $screening)
                         <tr>
                             <td width="72" valign="top" style="width: 72px; padding: 6px 0; border-top: 1px solid #e4e4e7; font-size: 18px; font-weight: bold; color: #c0161d; white-space: nowrap;">{{ $screening->starts_at->format('H\hi') }}</td>
+                            <td width="56" valign="top" style="width: 56px; padding: 6px 12px 6px 0; border-top: 1px solid #e4e4e7;">
+                                @if ($screening->film->cover_url)
+                                    <img src="{{ $screening->film->cover_url }}" alt="" width="44" style="display: block; width: 44px; height: auto; border: 0; border-radius: 4px;">
+                                @endif
+                            </td>
                             <td valign="top" style="padding: 6px 0; border-top: 1px solid #e4e4e7; font-size: 18px; line-height: 1.4;">
                                 <a href="{{ route('films.show', $screening->film) }}" style="color: #18181b; font-weight: bold; text-decoration: underline;">{{ $screening->film->display_title }}</a>
                                 @if ($tags = implode(' · ', array_filter([$screening->film->cineClub?->title, CinemaWeekService::mention($screening, $programme['mainVenue'])])))
