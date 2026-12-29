@@ -1,5 +1,5 @@
-<section id="rendez-vous" class="relative scroll-mt-20 overflow-hidden bg-nuit-950 pt-14 pb-16 sm:pt-20 sm:pb-24">
-    <div class="pointer-events-none absolute -top-40 left-1/2 size-192 -translate-x-1/2 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
+<section id="rendez-vous" class="salle-obscure relative scroll-mt-20 overflow-hidden bg-nuit-950 pt-14 pb-16 sm:pt-20 sm:pb-24">
+    <div class="projecteur pointer-events-none absolute -top-40 left-1/2 size-192 -translate-x-1/2 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
 
     <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <img src="{{ asset('images/logo-cinemarche-blue.png') }}" alt="Cinémarche asbl" class="h-12 w-auto sm:h-16" width="960" height="310" loading="lazy" decoding="async" />
@@ -14,7 +14,7 @@
         </p>
 
         <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <a href="#nos-cine-clubs" class="text-base font-medium text-brand-200 hover:text-white">Nos rendez-vous <span aria-hidden="true">→</span></a>
+            <a href="#nos-cine-clubs" class="group text-base font-medium text-brand-200 hover:text-white">Nos rendez-vous <span aria-hidden="true" class="inline-block motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1">→</span></a>
         </div>
     </div>
 

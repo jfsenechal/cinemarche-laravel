@@ -112,3 +112,127 @@
         color: var(--color-nuit-950);
     }
 }
+
+/*
+ * Mouvement. Tout est visible et immobile par défaut ; chaque effet a sa variante
+ * pour prefers-reduced-motion (fondu seul ou rien).
+ */
+@theme {
+    --ease-projecteur: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+    /* Retour d'état : couleurs des liens et boutons, sans mouvement. */
+    :where(a, button, summary) {
+        transition-property: color, background-color, text-decoration-color;
+        transition-duration: 150ms;
+        transition-timing-function: var(--ease-projecteur);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+}
+
+/* Infobulles du menu : fondu, et léger glissement si le mouvement est accepté. */
+[role='tooltip'] {
+    transition:
+        opacity 150ms var(--ease-projecteur),
+        visibility 150ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [role='tooltip'] {
+        transition-property: opacity, visibility, translate;
+    }
+
+    .group:not(:hover, :focus-within) > [role='tooltip'] {
+        translate: 0 -0.25rem;
+    }
+
+    .group:not(:hover, :focus-within) > [role='tooltip'].-translate-x-1\/2 {
+        translate: -50% -0.25rem;
+    }
+}
+
+/* Menu mobile : le panneau descend sous l'en-tête. */
+@keyframes panneau-ouvre {
+    from {
+        opacity: 0;
+        translate: 0 -0.5rem;
+    }
+}
+
+@keyframes fondu {
+    from {
+        opacity: 0;
+    }
+}
+
+details[open] > summary + div {
+    animation: fondu 200ms var(--ease-projecteur);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    details[open] > summary + div {
+        animation-name: panneau-ouvre;
+    }
+}
+
+/* Lettre d'info : le message de confirmation arrive. */
+@keyframes message-arrive {
+    from {
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+}
+
+#lettre-statut:not(:empty) {
+    animation: fondu 400ms var(--ease-projecteur) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #lettre-statut:not(:empty) {
+        animation-name: message-arrive;
+    }
+}
+
+/*
+ * Bannière « Nos rendez-vous » : la lumière baisse. Pendant qu'on y entre, le halo
+ * du projecteur s'allume et la pellicule défile avec le défilement de la page.
+ * Sans animation-timeline (ou mouvement réduit) : bannière immobile, halo allumé.
+ */
+@keyframes projecteur-allume {
+    from {
+        opacity: 0;
+        scale: 0.8;
+    }
+}
+
+@keyframes pellicule-defile {
+    to {
+        background-position-x: -11rem;
+    }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .salle-obscure {
+            view-timeline: --salle block;
+        }
+
+        .salle-obscure .projecteur {
+            animation: projecteur-allume linear both;
+            animation-timeline: --salle;
+            animation-range: entry 10% cover 45%;
+        }
+
+        .salle-obscure .film-perfs {
+            animation: pellicule-defile linear both;
+            animation-timeline: --salle;
+            animation-range: cover 0% cover 100%;
+        }
+    }
+}

@@ -30,8 +30,8 @@
                             <x-rich-text :content="$xtra->description" :lead="false" class="mt-4 max-w-[56ch]" />
                         @endif
                         <p class="mt-6">
-                            <a href="{{ route('xtras.show', $xtra->slug) }}" class="text-base font-medium text-brand-800 hover:text-brand-900">
-                                Tout savoir sur {{ $xtra->title }} <span aria-hidden="true">→</span>
+                            <a href="{{ route('xtras.show', $xtra->slug) }}" class="group text-base font-medium text-brand-800 hover:text-brand-900">
+                                Tout savoir sur {{ $xtra->title }} <span aria-hidden="true" class="inline-block motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1">→</span>
                             </a>
                         </p>
                     </div>

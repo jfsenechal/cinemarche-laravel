@@ -10,9 +10,12 @@
         $film->formatted_duration,
     ])->filter()->implode(' · ');
 @endphp
-<li class="relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-zinc-950/10 has-focus-visible:ring-2 has-focus-visible:ring-brand-600 hover:ring-zinc-950/20">
+<li class="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-zinc-950/10 transition-shadow duration-150 has-focus-visible:ring-2 has-focus-visible:ring-brand-600 hover:ring-zinc-950/20">
     @if ($film->cover_url)
-        <img src="{{ $film->cover_url }}" alt="{{ $film->cover_alt }}" class="aspect-31/42 w-full object-cover" loading="lazy" decoding="async" />
+        {{-- L'affiche grossit dans son cadre au survol : la carte, elle, ne bouge pas --}}
+        <span class="block overflow-hidden">
+            <img src="{{ $film->cover_url }}" alt="{{ $film->cover_alt }}" class="aspect-31/42 w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-projecteur motion-safe:group-hover:scale-103" loading="lazy" decoding="async" />
+        </span>
     @endif
     <div class="flex flex-1 flex-col gap-y-3 p-6">
         @if ($kicker !== '')
