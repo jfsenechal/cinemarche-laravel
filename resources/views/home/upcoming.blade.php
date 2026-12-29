@@ -16,7 +16,7 @@
                 Nos prochains films seront annoncés ici dès que leurs dates seront fixées.
             </p>
         @else
-            <ul role="list" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <ul role="list" data-reveal class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($films as $film)
                     <x-film-card :film="$film" />
                 @endforeach

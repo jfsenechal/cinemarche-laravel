@@ -11,14 +11,14 @@
         <div class="mt-12 grid gap-y-16">
             @foreach ($xtras as $xtra)
                 {{-- Rangées photo et texte alternées --}}
-                <article aria-labelledby="xtra-{{ $xtra->slug }}" class="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-center">
+                <article aria-labelledby="xtra-{{ $xtra->slug }}" data-reveal class="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-center">
                     @if ($xtra->cover_url)
                         <img
                             src="{{ $xtra->cover_url }}"
                             alt="{{ $xtra->cover_alt }}"
                             loading="lazy"
                             decoding="async"
-                            @class(['aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10 lg:col-span-7', 'lg:order-2' => $loop->even])
+                            @class(['rideau aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10 lg:col-span-7', 'lg:order-2' => $loop->even])
                         />
                     @endif
                     <div @class(['lg:col-span-5', 'lg:order-1' => $loop->even, 'lg:col-span-12' => ! $xtra->cover_url])>

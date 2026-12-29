@@ -2,8 +2,8 @@
 
 {{-- En-tête d'une page d'article (ciné-club, Xtra) : retour vers sa section de l'accueil, titre, chapeau, photo --}}
 <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-    <a href="{{ $backHref }}" class="text-base font-medium text-brand-800 hover:text-brand-900">
-        <span aria-hidden="true">←</span> {{ $backLabel }}
+    <a href="{{ $backHref }}" class="group text-base font-medium text-brand-800 hover:text-brand-900">
+        <span aria-hidden="true" class="inline-block motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-x-1">←</span> {{ $backLabel }}
     </a>
     <x-admin-edit-link :href="\App\Filament\Resources\Articles\ArticleResource::getUrl('edit', ['record' => $article])" />
 </div>
@@ -17,6 +17,6 @@
         @endif
     </div>
     @if ($article->cover_url)
-        <img src="{{ $article->cover_url }}" alt="{{ $article->cover_alt }}" class="aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10 lg:col-span-7" fetchpriority="high" />
+        <img src="{{ $article->cover_url }}" alt="{{ $article->cover_alt }}" class="mise-au-point aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10 lg:col-span-7" fetchpriority="high" />
     @endif
 </div>

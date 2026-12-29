@@ -1,4 +1,4 @@
-<section id="rendez-vous" class="salle-obscure relative scroll-mt-20 overflow-hidden bg-nuit-950 pt-14 pb-16 sm:pt-20 sm:pb-24">
+<section id="rendez-vous" data-reveal class="relative scroll-mt-20 overflow-hidden bg-nuit-950 pt-14 pb-16 sm:pt-20 sm:pb-24">
     <div class="projecteur pointer-events-none absolute -top-40 left-1/2 size-192 -translate-x-1/2 rounded-full bg-brand-500/20 blur-3xl" aria-hidden="true"></div>
 
     <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -26,7 +26,7 @@
                     <div class="film-perfs h-2.5 [--perf-color:var(--color-zinc-300)] sm:h-3"></div>
                     <ul role="list" aria-label="Nos ciné-clubs" class="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                         @foreach ($cineClubs as $cineClub)
-                            <li>
+                            <li class="salle-cadre">
                                 <a href="{{ route('cine-clubs.show', $cineClub->slug) }}" class="group flex h-full flex-col overflow-hidden rounded-[min(1vw,10px)] bg-nuit-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300">
                                     @if ($cineClub->cover_url)
                                         <span class="block overflow-hidden">

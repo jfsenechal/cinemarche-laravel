@@ -21,9 +21,9 @@
                         et dans notre lettre d'info.
                     </p>
                 @else
-                    <ul role="list" class="mt-8 grid max-w-4xl">
+                    <ul role="list" data-reveal class="mt-8 grid max-w-4xl">
                         @foreach ($screenings as $screening)
-                            <li class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-t border-zinc-950/10 py-4 last:border-b sm:grid-cols-[14rem_5rem_minmax(0,1fr)] sm:gap-x-6">
+                            <li class="ligne-entree grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-t border-zinc-950/10 py-4 last:border-b sm:grid-cols-[14rem_5rem_minmax(0,1fr)] sm:gap-x-6">
                                 <p class="font-display text-xl font-medium text-zinc-900">
                                     {{ ucfirst($screening->starts_at->translatedFormat('l j F')) }}
                                 </p>
@@ -48,7 +48,7 @@
             <section aria-labelledby="films-titre" class="border-t border-zinc-950/10 py-16 sm:py-24">
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <h2 id="films-titre" class="font-display text-3xl font-semibold text-zinc-900 sm:text-4xl">Les films au programme</h2>
-                    <ul role="list" class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul role="list" data-reveal class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($films as $film)
                             <x-film-card :film="$film" />
                         @endforeach

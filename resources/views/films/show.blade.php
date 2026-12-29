@@ -31,8 +31,8 @@
 >
     <article id="film" aria-labelledby="film-titre" class="scroll-mt-20">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-            <a href="{{ route('home') }}#semaine" class="text-base font-medium text-brand-800 hover:text-brand-900">
-                <span aria-hidden="true">←</span> Retour à la programmation
+            <a href="{{ route('home') }}#semaine" class="group text-base font-medium text-brand-800 hover:text-brand-900">
+                <span aria-hidden="true" class="inline-block motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-x-1">←</span> Retour à la programmation
             </a>
             <x-admin-edit-link :href="\App\Filament\Resources\Films\FilmResource::getUrl('edit', ['record' => $film])" />
         </div>
@@ -41,7 +41,7 @@
             @if ($film->cover_url)
                 <div class="lg:col-span-4">
                     {{-- L'affiche entière, dans son format d'origine --}}
-                    <img src="{{ $film->cover_url }}" alt="{{ $film->cover_alt }}" class="w-full max-w-60 rounded-2xl ring-1 ring-zinc-950/10 sm:max-w-xs lg:max-w-none" fetchpriority="high" />
+                    <img src="{{ $film->cover_url }}" alt="{{ $film->cover_alt }}" class="mise-au-point w-full max-w-60 rounded-2xl ring-1 ring-zinc-950/10 sm:max-w-xs lg:max-w-none" fetchpriority="high" />
                 </div>
             @endif
 
@@ -83,9 +83,9 @@
                             <a href="{{ route('home') }}#semaine" class="font-medium text-brand-800 underline underline-offset-4 hover:text-brand-900">la programmation de la semaine</a>.
                         </p>
                     @else
-                        <ul role="list" class="mt-4 grid">
+                        <ul role="list" data-reveal class="mt-4 grid">
                             @foreach ($film->upcomingScreenings as $screening)
-                                <li class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-t border-zinc-950/10 py-4 last:border-b sm:grid-cols-[12rem_5rem_minmax(0,1fr)] sm:gap-x-6">
+                                <li class="ligne-entree grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-t border-zinc-950/10 py-4 last:border-b sm:grid-cols-[12rem_5rem_minmax(0,1fr)] sm:gap-x-6">
                                     <p class="font-display text-xl font-medium text-zinc-900">
                                         {{ ucfirst($screening->starts_at->translatedFormat('l')) }} <span class="text-rouge-600 tabular-nums">{{ $screening->starts_at->format('d/m') }}</span>
                                     </p>
@@ -149,10 +149,10 @@
             <section aria-labelledby="photos-titre" class="border-t border-zinc-950/10 py-16 sm:py-24">
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <h2 id="photos-titre" class="font-display text-2xl font-semibold text-zinc-900 sm:text-3xl">Photos</h2>
-                    <ul role="list" class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul role="list" data-reveal class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($film->photos as $photo)
                             <li>
-                                <img src="{{ Storage::disk('public')->url($photo['file']) }}" alt="{{ $photo['description'] ?? '' }}" class="aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10" loading="lazy" decoding="async" />
+                                <img src="{{ Storage::disk('public')->url($photo['file']) }}" alt="{{ $photo['description'] ?? '' }}" class="rideau aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10" loading="lazy" decoding="async" />
                             </li>
                         @endforeach
                     </ul>

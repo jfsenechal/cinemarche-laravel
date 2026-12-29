@@ -200,39 +200,108 @@ details[open] > summary + div {
 }
 
 /*
- * Bannière « Nos rendez-vous » : la lumière baisse. Pendant qu'on y entre, le halo
- * du projecteur s'allume et la pellicule défile avec le défilement de la page.
- * Sans animation-timeline (ou mouvement réduit) : bannière immobile, halo allumé.
+ * Entrées, une fois par section, quand elle arrive à l'écran (resources/js/app.js
+ * pose .reveal-pret sur <html> puis .est-revele sur chaque [data-reveal]). Sans
+ * JavaScript, rien n'est masqué. En mouvement réduit : fondu seul.
  */
-@keyframes projecteur-allume {
+.reveal-pret [data-reveal]:not(.est-revele) :is(.projecteur, .salle-cadre, .carte-entree, .ligne-entree, .rideau),
+.reveal-pret :is(.intro-chute, .mise-au-point):not(.est-revele) {
+    opacity: 0;
+}
+
+/* La transition ne joue qu'à l'entrée : le passage à l'état masqué est instantané. */
+.est-revele :is(.projecteur, .salle-cadre, .carte-entree, .ligne-entree, .rideau) {
+    transition: opacity 600ms var(--ease-projecteur) calc(var(--i, 0) * 90ms);
+}
+
+/* Décalage des éléments d'une liste, plafonné au sixième (hérité par leurs enfants). */
+:is(.salle-cadre, .carte-entree, [data-reveal] > li):nth-child(2) { --i: 1; }
+:is(.salle-cadre, .carte-entree, [data-reveal] > li):nth-child(3) { --i: 2; }
+:is(.salle-cadre, .carte-entree, [data-reveal] > li):nth-child(4) { --i: 3; }
+:is(.salle-cadre, .carte-entree, [data-reveal] > li):nth-child(5) { --i: 4; }
+:is(.salle-cadre, .carte-entree, [data-reveal] > li):nth-child(n + 6) { --i: 5; }
+
+/* Fiche d'un film : l'affiche se met au point, comme l'image du projecteur. */
+.mise-au-point.est-revele {
+    transition: opacity 500ms var(--ease-projecteur);
+}
+
+/* La chute de la phrase d'introduction arrive juste après le reste. */
+.intro-chute.est-revele {
+    transition: opacity 700ms var(--ease-projecteur) 350ms;
+}
+
+@keyframes pellicule-demarre {
     from {
-        opacity: 0;
-        scale: 0.8;
+        background-position-x: 22rem;
     }
 }
 
-@keyframes pellicule-defile {
-    to {
-        background-position-x: -11rem;
+@media (prefers-reduced-motion: no-preference) {
+    /* Bannière : le projecteur s'allume, la pellicule défile puis s'arrête,
+       les six ciné-clubs entrent de la droite, comme des images sur la bande. */
+    .est-revele .projecteur {
+        transition-property: opacity, scale;
+        transition-duration: 1400ms;
     }
-}
 
-@supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-        .salle-obscure {
-            view-timeline: --salle block;
-        }
+    .reveal-pret [data-reveal]:not(.est-revele) .projecteur {
+        scale: 0.6;
+    }
 
-        .salle-obscure .projecteur {
-            animation: projecteur-allume linear both;
-            animation-timeline: --salle;
-            animation-range: entry 10% cover 45%;
-        }
+    .est-revele .film-perfs {
+        animation: pellicule-demarre 1600ms var(--ease-projecteur) both;
+    }
 
-        .salle-obscure .film-perfs {
-            animation: pellicule-defile linear both;
-            animation-timeline: --salle;
-            animation-range: cover 0% cover 100%;
-        }
+    .est-revele :is(.salle-cadre, .carte-entree, .ligne-entree) {
+        transition-property: opacity, translate;
+        transition-duration: 700ms;
+    }
+
+    .reveal-pret [data-reveal]:not(.est-revele) .salle-cadre {
+        translate: 4rem 0;
+    }
+
+    /* Nos prochains rendez-vous : les affiches montent l'une après l'autre. */
+    .reveal-pret [data-reveal]:not(.est-revele) .carte-entree {
+        translate: 0 2rem;
+    }
+
+    /* Nos Xtras : la photo s'ouvre depuis le centre, comme le rideau devant l'écran. */
+    .rideau {
+        clip-path: inset(0 0 0 0 round 1rem);
+    }
+
+    .est-revele .rideau {
+        transition-property: opacity, clip-path;
+        transition-duration: 1000ms;
+    }
+
+    .reveal-pret [data-reveal]:not(.est-revele) .rideau {
+        opacity: 1;
+        clip-path: inset(0 50% 0 50% round 1rem);
+    }
+
+    .intro-chute.est-revele {
+        transition-property: opacity, translate;
+    }
+
+    .mise-au-point.est-revele {
+        transition-property: opacity, filter, scale;
+        transition-duration: 900ms;
+    }
+
+    .reveal-pret .mise-au-point:not(.est-revele) {
+        filter: blur(12px);
+        scale: 0.97;
+    }
+
+    /* Lignes d'une liste (séances) : un glissement court, pas une carte. */
+    .reveal-pret [data-reveal]:not(.est-revele) .ligne-entree {
+        translate: 0 0.75rem;
+    }
+
+    .reveal-pret .intro-chute:not(.est-revele) {
+        translate: 0 0.5em;
     }
 }

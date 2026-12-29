@@ -29,10 +29,10 @@
 @endif
 
 @if ($photos->isNotEmpty())
-    <ul role="list" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul role="list" data-reveal class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($photos as $photo)
             <li>
-                <img src="{{ Storage::disk('public')->url($photo['file']) }}" alt="{{ $photo['description'] ?? '' }}" class="aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10" loading="lazy" decoding="async" />
+                <img src="{{ Storage::disk('public')->url($photo['file']) }}" alt="{{ $photo['description'] ?? '' }}" class="rideau aspect-3/2 w-full rounded-2xl object-cover ring-1 ring-zinc-950/10" loading="lazy" decoding="async" />
             </li>
         @endforeach
     </ul>

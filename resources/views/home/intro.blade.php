@@ -9,7 +9,7 @@
                     l'asbl Cinémarche, créée lors de la construction du cinéma de Marche, actuellement CinéXtra, par
                     l'échevinat de la culture, programme des films Art&nbsp;et&nbsp;Essai, dans l'une des trois salles du complexe,
                 </span>
-                <span class="mt-3 block font-display text-3xl font-medium text-rouge-600 sm:text-4xl">
+                <span class="intro-chute mt-3 block font-display text-3xl font-medium text-rouge-600 sm:text-4xl">
                     mais pas uniquement…&#8239;!
                 </span>
             </span>
