@@ -25,7 +25,7 @@ final class ContactResource extends Resource
 
     protected static ?string $modelLabel = 'abonné';
 
-    protected static ?string $pluralModelLabel = 'abonnés';
+    protected static ?string $pluralModelLabel = 'Abonnés';
 
     protected static ?string $navigationLabel = 'Abonnés';
 
