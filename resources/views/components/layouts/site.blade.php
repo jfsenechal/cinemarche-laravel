@@ -33,8 +33,5 @@
         </main>
 
         <x-site-footer />
-    <!-- impeccable-live-start -->
-<script src="http://localhost:8400/live.js?token=d622ce3b-ca54-4277-a371-577e34fbb249"></script>
-<!-- impeccable-live-end -->
-</body>
+    </body>
 </html>
