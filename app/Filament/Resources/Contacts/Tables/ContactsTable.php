@@ -64,7 +64,7 @@ final class ContactsTable
                     ->icon(Heroicon::OutlinedNoSymbol)
                     ->color('gray')
                     ->requiresConfirmation()
-                    ->modalDescription('Le contact ne recevra plus la lettre d’info. Il pourra se réinscrire depuis le site.')
+                    ->modalDescription('L’abonné ne recevra plus la lettre d’info. Il pourra se réinscrire depuis le site.')
                     ->visible(fn (Contact $record): bool => $record->unsubscribed_at === null)
                     ->action(fn (Contact $record) => $record->unsubscribe()),
                 ViewAction::make(),

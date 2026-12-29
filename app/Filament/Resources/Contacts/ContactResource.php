@@ -23,9 +23,9 @@ final class ContactResource extends Resource
 {
     protected static ?string $model = Contact::class;
 
-    protected static ?string $modelLabel = 'contact';
+    protected static ?string $modelLabel = 'abonné';
 
-    protected static ?string $pluralModelLabel = 'contacts';
+    protected static ?string $pluralModelLabel = 'abonnés';
 
     protected static ?string $navigationLabel = 'Abonnés';
 
